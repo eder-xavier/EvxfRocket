@@ -14,8 +14,8 @@ export function createEvxf01(variant = 'knsb') {
     shoulderLength: 0.02, material: 'petg', color: '#F3F5F8',
   });
   nose.children.push(
-    createComponent('mass', { name: 'Altímetro: Arduino Nano + BMP280 + MOSFET', variant: 'flightComputer', category: 'electronics', mass: 0.016, length: 0.045, diameter: 0.022, anchor: 'bottom', position: 0.01, color: '#434957' }),
-    createComponent('mass', { name: 'Bateria LiPo 1S 300 mAh + chave', variant: 'lipo', category: 'battery', mass: 0.011, length: 0.03, diameter: 0.02, anchor: 'bottom', position: -0.012, color: '#7E8593' }),
+    createComponent('mass', { name: 'Altímetro: Arduino Nano + BMP280 + MOSFET', variant: 'flightComputer', mount: 'sled', category: 'electronics', mass: 0.016, length: 0.045, diameter: 0.022, anchor: 'bottom', position: 0.01, color: '#434957' }),
+    createComponent('mass', { name: 'Bateria LiPo 1S 300 mAh + chave', variant: 'lipo', mount: 'zipTie', category: 'battery', mass: 0.011, length: 0.03, diameter: 0.02, anchor: 'bottom', position: -0.012, color: '#7E8593' }),
   );
 
   const collar = createComponent('body', {
@@ -27,7 +27,9 @@ export function createEvxf01(variant = 'knsb') {
       bladeMaterial: 'polionda', pitch: -6, deployAngle: 85, hubLength: 0.03, bladeShape: 'rounded', hingeType: 'printed', openingSpring: 'elastic', retention: 'burnWire', retentionAt: 0.85, mechanismMass: 0.009, cdDescent: 1.2,
       deployEvent: 'apogee', deployDelay: 0.5, anchor: 'top', position: 0, color: '#2A4C9C',
     }),
-    createComponent('mass', { name: 'Trava por fio de queima (nicromo + linha)', variant: 'burnWire', category: 'mechanism', mass: 0.003, length: 0.01, diameter: 0.02, anchor: 'top', position: 0.01, color: '#8E2F3F' }),
+    // fixações: massa já embutida nas massas medidas das peças (não altera os 255 g do projeto)
+    createComponent('fastener', { name: 'Parafusos M3 coifa ↔ colar', kind: 'screw', count: 3, size: 0.003, length: 0.006, angle: 30, material: 'steel', includedInMass: false, anchor: 'top', position: 0.004, color: '#8D94A1' }),
+    createComponent('mass', { name: 'Trava por fio de queima (nicromo + linha)', variant: 'burnWire', mount: 'screws', category: 'mechanism', mass: 0.003, length: 0.01, diameter: 0.02, anchor: 'top', position: 0.01, color: '#8E2F3F' }),
   );
 
   const bottle = createComponent('body', {
@@ -35,6 +37,7 @@ export function createEvxf01(variant = 'knsb') {
     material: 'pet-bottle', color: '#C3CAD8',
   });
   bottle.children.push(
+    createComponent('fastener', { name: 'Fita isolante na emenda das garrafas', kind: 'tapeBand', count: 2, size: 0.03, material: 'tape-pvc', includedInMass: false, anchor: 'top', position: 0.115, color: '#262A33' }),
     createComponent('innerTube', { name: 'Luva de emenda (PETG)', isMotorMount: false, length: 0.04, diameter: D - 0.0007, wallThickness: 0.001, material: 'petg', anchor: 'top', position: 0.11, color: '#C9D1DC' }),
   );
 
@@ -44,10 +47,11 @@ export function createEvxf01(variant = 'knsb') {
   const mountOD = variant === 'estes' ? 0.0258 : 0.0310;
   const mountWall = variant === 'estes' ? 0.0009 : 0.00125;
   tail.children.push(
-    createComponent('innerTube', { name: 'Tubo-motor (papelão kraft)', isMotorMount: true, length: 0.1, diameter: mountOD, wallThickness: mountWall, material: 'kraft-tube', anchor: 'bottom', position: 0, color: '#A08B6A' }),
+    createComponent('fastener', { name: 'Junta de epóxi garrafa ↔ fin-can', kind: 'epoxyJoint', size: 0.004, material: 'epoxy', includedInMass: false, anchor: 'top', position: 0, color: '#D9B77A' }),
+    createComponent('innerTube', { name: 'Tubo-motor (papelão kraft)', isMotorMount: true, motorRetention: 'tape', length: 0.1, diameter: mountOD, wallThickness: mountWall, material: 'kraft-tube', anchor: 'bottom', position: 0, color: '#A08B6A' }),
     createComponent('ring', { name: 'Anel de centragem traseiro (compensado 3 mm)', outerDiameter: 0, innerDiameter: mountOD, thickness: 0.003, material: 'plywood', anchor: 'bottom', position: 0.002, color: '#C9D1DC' }),
     createComponent('ring', { name: 'Anel de centragem dianteiro (compensado 3 mm)', outerDiameter: 0, innerDiameter: mountOD, thickness: 0.003, material: 'plywood', anchor: 'bottom', position: 0.085, color: '#C9D1DC' }),
-    createComponent('fins', { name: 'Aletas (polionda 3 mm)', count: 3, planform: 'trapezoidal', rootChord: 0.1, tipChord: 0.055, span: 0.08, sweep: 0.1, thickness: 0.003, profile: 'square', material: 'polionda', anchor: 'bottom', position: 0, color: '#0B1B47' }),
+    createComponent('fins', { name: 'Aletas (polionda 3 mm)', count: 3, planform: 'trapezoidal', rootChord: 0.1, tipChord: 0.055, span: 0.08, sweep: 0.1, thickness: 0.003, profile: 'square', material: 'polionda', attachment: 'slots', tabDepth: 0.003, anchor: 'bottom', position: 0, color: '#0B1B47' }),
     createComponent('launchLug', { name: 'Guia de lançamento (canudo rígido)', length: 0.05, diameter: 0.0065, innerDiameter: 0.0056, material: 'pp', anchor: 'bottom', position: 0.02, color: '#9AA5B4' }),
   );
 

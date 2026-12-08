@@ -50,3 +50,52 @@
 .dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; margin-top: 6px; flex-shrink: 0; }
 .view-fallback code { font-size: var(--fs-xs); color: var(--gray-400); max-width: 90%; overflow-wrap: anywhere; }
 .view-fallback strong { color: var(--gray-0); }
+
+/* ---------- Informações da peça (hover / clique) ---------- */
+.part-tip {
+  position: fixed; z-index: 1000; pointer-events: none; max-width: 260px; display: flex; flex-direction: column; gap: 1px;
+  padding: 7px 10px; border-radius: var(--radius-sm); background: var(--space-900); color: var(--gray-100);
+  font-size: var(--fs-xs); line-height: 1.35; box-shadow: var(--shadow-lg); border: 1px solid rgba(195, 202, 216, 0.18);
+}
+.part-tip[hidden] { display: none; }
+.part-tip strong { font-size: var(--fs-sm); color: var(--gray-0); }
+.part-tip .muted { color: var(--space-200); }
+.part-tip-hint { color: var(--gray-400); font-style: italic; margin-top: 3px; }
+.part-card {
+  position: absolute; left: 10px; bottom: 10px; z-index: 5; width: min(330px, calc(100% - 20px)); max-height: calc(100% - 50px); overflow: auto;
+  padding: 12px 14px 10px; border-radius: var(--radius); background: rgba(5, 11, 34, 0.94); color: var(--gray-100);
+  border: 1px solid rgba(195, 202, 216, 0.22); box-shadow: var(--shadow-lg); font-size: var(--fs-sm); line-height: 1.45;
+  backdrop-filter: blur(6px);
+}
+.part-card[hidden] { display: none; }
+.part-card h3 { margin: 2px 26px 6px 0; font-size: var(--fs-md); color: var(--gray-0); }
+.part-card p { margin: 0 0 8px; color: var(--gray-200); }
+.part-card-kind { font-size: var(--fs-xs); text-transform: uppercase; letter-spacing: 0.06em; color: var(--space-200); }
+.part-card dl { display: grid; grid-template-columns: auto 1fr; gap: 3px 12px; margin: 0 0 6px; font-size: var(--fs-xs); }
+.part-card dt { color: var(--gray-400); }
+.part-card dd { margin: 0; color: var(--gray-0); font-variant-numeric: tabular-nums; }
+.part-card-note { font-size: var(--fs-xs); color: var(--gray-400) !important; border-top: 1px solid rgba(195, 202, 216, 0.16); padding-top: 6px; }
+.part-card-close {
+  position: absolute; right: 6px; top: 6px; width: 26px; height: 26px; border: 0; border-radius: 50%; cursor: pointer;
+  background: transparent; color: var(--gray-300); font-size: 18px; line-height: 1;
+}
+.part-card-close:hover { background: rgba(255, 255, 255, 0.1); color: var(--gray-0); }
+
+/* ---------- Vista 2D: giro e orientação ---------- */
+.rear-inset {
+  position: absolute; right: 8px; top: 8px; width: 96px; height: 96px; padding: 4px; cursor: grab; touch-action: none;
+  background: rgba(255, 255, 255, 0.9); border: 1px solid var(--gray-200); border-radius: 10px;
+}
+.rear-inset:active { cursor: grabbing; }
+.v2d-tools {
+  position: absolute; left: 10px; top: 34px; display: flex; gap: 2px; padding: 2px; border-radius: var(--radius-sm);
+  background: rgba(255, 255, 255, 0.9); border: 1px solid var(--gray-200); box-shadow: var(--shadow-sm);
+}
+.v2d-btn {
+  min-width: 28px; height: 26px; border: 0; border-radius: 5px; background: transparent; color: var(--space-700);
+  font: 600 var(--fs-sm) / 1 var(--font); cursor: pointer; padding: 0 6px;
+}
+.v2d-btn:hover { background: var(--space-50); }
+.v2d-btn:focus-visible { box-shadow: var(--focus); outline: none; }
+.v2d-roll { min-width: 42px; font-variant-numeric: tabular-nums; color: var(--gray-700); }
+.view2d svg { touch-action: none; }

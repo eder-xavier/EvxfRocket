@@ -55,6 +55,7 @@ export function childLength(c) {
     case 'ring': return c.thickness;
     case 'parachute': case 'streamer': return c.packedLength;
     case 'rotor': return c.hubLength;
+    case 'fastener': return fastenerLength(c);
     default: return c.length ?? 0;
   }
 }
@@ -64,6 +65,39 @@ export function innerRadiusOf(parentExt, xLocal) {
   const c = parentExt.comp;
   const r = parentExt.rFn(Math.min(Math.max(xLocal, 0), parentExt.length));
   return Math.max(0, r - (c.wallThickness ?? 0));
+}
+
+/** Comprimento axial ocupado por uma fixação (parafuso/rebite: a cabeça; fita/junta: a largura). */
+export function fastenerLength(c) {
+  switch (c.kind) {
+    case 'screw': case 'rivet': return 2 * (c.size ?? 0.003);
+    case 'tapeBand': case 'epoxyJoint': case 'zipTie': return c.size ?? 0.005;
+    default: return c.length ?? 0.01;
+  }
+}
+
+/**
+ * Massa de uma fixação (kg). R = raio externo do pai no local; inner = raio interno.
+ * Parafusos/rebites: haste + cabeça (×1,35); barras roscadas: + 2 porcas; fitas: 0,15 mm por volta;
+ * junta de epóxi: filete triangular em volta; abraçadeiras: fita 2,5 × 1 mm; velcro: ≈ 2,5 mm de espessura.
+ */
+export function fastenerMass(c, R, inner) {
+  if (c.includedInMass === false) return 0;
+  const rho = getMaterial(c.material).density;
+  const n = Math.max(1, c.count ?? 1);
+  const d = c.size ?? 0.003, L = c.length ?? 0.01;
+  const rod = (Math.PI / 4) * d * d;
+  switch (c.kind) {
+    case 'screw': return n * rod * L * rho * 1.35;
+    case 'rivet': return n * rod * L * rho * 1.2;
+    case 'threadedRod': return n * (rod * L + 2 * 1.37 * d ** 3) * rho;
+    case 'standoff': return n * 0.866 * d * d * L * 0.6 * rho;
+    case 'tapeBand': return n * 2 * Math.PI * R * d * 0.00015 * rho;
+    case 'epoxyJoint': return 2 * Math.PI * R * (d * d) / 2 * rho;
+    case 'zipTie': return n * (2 * Math.PI * Math.max(c.radialOffset || inner * 0.8, 0.002) + 0.03) * 0.0025 * 0.001 * rho;
+    case 'velcro': return n * L * d * 0.0025 * rho;
+    default: return 0;
+  }
 }
 
 const tubeMass = (D, t, L, rho) => (Math.PI / 4) * (D * D - Math.max(0, D - 2 * t) ** 2) * L * rho;
@@ -96,10 +130,20 @@ export function componentMass(part) {
       mass = s.mass; cgLocal = s.cg;
       break;
     }
-    case 'fins':
+    case 'fins': {
       mass = c.count * finArea(c) * c.thickness * getMaterial(c.material).density;
       cgLocal = finCentroid(c).x;
+      // aba que atravessa a parede (TTW) até o tubo-motor
+      if (c.attachment === 'ttw' && c.tabDepth > 0) mass += c.count * c.rootChord * 0.84 * c.tabDepth * c.thickness * getMaterial(c.material).density;
+      // filetes de epóxi dos dois lados da raiz: seção r²(1 − π/4)
+      if (c.filletRadius > 0) mass += c.count * 2 * c.rootChord * c.filletRadius ** 2 * (1 - Math.PI / 4) * getMaterial('epoxy').density;
       break;
+    }
+    case 'fastener': {
+      const xl = Math.max(0, part.x - part.parentExt.x);
+      mass = fastenerMass(c, part.parentExt.rFn(Math.min(part.parentExt.length, xl)), innerRadiusOf(part.parentExt, xl));
+      break;
+    }
     case 'innerTube':
     case 'launchLug':
       mass = c.type === 'launchLug'

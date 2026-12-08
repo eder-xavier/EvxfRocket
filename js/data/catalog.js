@@ -14,6 +14,7 @@ export const CATEGORIES = [
   { id: 'recovery', label: 'Recuperação', hint: 'Paraquedas, fitas, rotor de autorrotação e acessórios' },
   { id: 'electronics', label: 'Eletrônica', hint: 'Altímetros, microcontroladores, baterias e atuadores' },
   { id: 'payload', label: 'Carga útil', hint: 'Lastro, cargas e experimentos' },
+  { id: 'fixing', label: 'Fixações', hint: 'Parafusos, rebites, barras roscadas, fitas, colas e abraçadeiras' },
 ];
 
 const g = (v, d) => (Number.isFinite(v) && v > 0 ? v : d);
@@ -75,6 +76,35 @@ export const CATALOG = [
     make: ({ inner }) => ({ name: 'Retentor do motor', outerDiameter: 0, innerDiameter: Math.max(0.01, (inner ?? 0.03) * 0.55), thickness: 0.006, material: 'petg', anchor: 'bottom', position: 0, color: '#434957' }) },
   { id: 'heat-ring', cat: 'propulsion', type: 'ring', icon: 'ring', name: 'Anel corta-fogo (antepara de bentonita)', desc: 'Protege a estrutura dos gases quentes acima do motor.',
     make: () => ({ name: 'Antepara corta-fogo', innerDiameter: 0, thickness: 0.005, material: 'plywood', anchor: 'bottom', position: 0.1, color: '#7E8593' }) },
+
+  { id: 'mount-hook', cat: 'propulsion', type: 'innerTube', icon: 'hook', name: 'Tubo-motor com gancho retentor', desc: 'Gancho de arame segura o motor pela borda traseira.',
+    make: ({ inner }) => ({ isMotorMount: true, motorRetention: 'hook', diameter: (inner ?? 0.03) > 0.04 ? 0.031 : 0.0195, wallThickness: 0.0008, length: 0.08, name: 'Tubo-motor com gancho' }) },
+  { id: 'mount-screwcap', cat: 'propulsion', type: 'innerTube', icon: 'retainer', name: 'Tubo-motor com tampa rosqueada', desc: 'Colar rosqueado + tampa com furo para o bocal: troca rápida de motor.',
+    make: ({ inner }) => ({ isMotorMount: true, motorRetention: 'screwCap', diameter: (inner ?? 0.03) > 0.04 ? 0.031 : 0.0195, wallThickness: 0.0008, length: 0.08, name: 'Tubo-motor com retentor rosqueado' }) },
+  { id: 'fins-ttw', cat: 'aero', type: 'fins', icon: 'fins-ttw', name: 'Aletas TTW (através da parede)', desc: 'Aba atravessa o corpo e é colada no tubo-motor, com filete de epóxi.',
+    make: ({ D, inner }) => ({ count: 3, planform: 'trapezoidal', rootChord: D * 2, tipChord: D, span: D * 1.1, sweep: D, attachment: 'ttw', tabDepth: Math.max(0.002, ((inner ?? D * 0.95) - 0.02) / 2), filletRadius: 0.003, material: 'plywood' }) },
+
+  // ---------------- Fixações
+  { id: 'screws-m3', cat: 'fixing', type: 'fastener', icon: 'screw', name: 'Parafusos M3 (3×, em volta)', desc: 'Unem coifa, colar e corpo; permitem desmontar.',
+    make: () => ({ name: 'Parafusos M3', kind: 'screw', count: 3, size: 0.003, length: 0.008, material: 'steel' }) },
+  { id: 'screws-m2', cat: 'fixing', type: 'fastener', icon: 'screw', name: 'Parafusos M2 (4×, em volta)', desc: 'Para peças leves e paredes finas.',
+    make: () => ({ name: 'Parafusos M2', kind: 'screw', count: 4, size: 0.002, length: 0.006, material: 'steel' }) },
+  { id: 'rivets', cat: 'fixing', type: 'fastener', icon: 'rivet', name: 'Rebites plásticos (4×)', desc: 'Fixação rápida de seções; sem porca.',
+    make: () => ({ name: 'Rebites', kind: 'rivet', count: 4, size: 0.003, length: 0.006, material: 'nylon', color: '#F3F5F8' }) },
+  { id: 'threaded-rod', cat: 'fixing', type: 'fastener', icon: 'threaded', name: 'Barras roscadas M3 + porcas (2×)', desc: 'Estrutura do trenó de eletrônica entre anteparas.',
+    make: () => ({ name: 'Barras roscadas M3', kind: 'threadedRod', count: 2, size: 0.003, length: 0.06, material: 'steel' }) },
+  { id: 'standoffs', cat: 'fixing', type: 'fastener', icon: 'standoff', name: 'Espaçadores M2 (4×)', desc: 'Afastam a placa de circuito da base.',
+    make: () => ({ name: 'Espaçadores M2', kind: 'standoff', count: 4, size: 0.0035, length: 0.008, material: 'brass', color: '#B59A5A' }) },
+  { id: 'tape-pvc', cat: 'fixing', type: 'fastener', icon: 'tape', name: 'Fita isolante (emenda)', desc: 'Duas voltas em volta da emenda das garrafas.',
+    make: () => ({ name: 'Fita isolante', kind: 'tapeBand', count: 2, size: 0.019, material: 'tape-pvc', color: '#262A33' }) },
+  { id: 'tape-kapton', cat: 'fixing', type: 'fastener', icon: 'tape', name: 'Fita Kapton (resistente ao calor)', desc: 'Protege perto do fio de queima e do motor.',
+    make: () => ({ name: 'Fita Kapton', kind: 'tapeBand', count: 1, size: 0.012, material: 'tape-kapton', color: '#C9A66B' }) },
+  { id: 'epoxy-joint', cat: 'fixing', type: 'fastener', icon: 'epoxy', name: 'Junta de epóxi', desc: 'Cordão de epóxi em volta de uma emenda permanente.',
+    make: () => ({ name: 'Junta de epóxi', kind: 'epoxyJoint', size: 0.004, material: 'epoxy', color: '#D9B77A' }) },
+  { id: 'zip-ties', cat: 'fixing', type: 'fastener', icon: 'ziptie', name: 'Abraçadeiras de náilon (2×)', desc: 'Prendem bateria, fios e cordão.',
+    make: () => ({ name: 'Abraçadeiras', kind: 'zipTie', count: 2, size: 0.0025, material: 'nylon', color: '#1C1F26' }) },
+  { id: 'velcro', cat: 'fixing', type: 'fastener', icon: 'velcro', name: 'Velcro adesivo', desc: 'Bateria removível presa na parede.',
+    make: () => ({ name: 'Velcro', kind: 'velcro', count: 1, size: 0.02, length: 0.04, material: 'velcro', color: '#434957' }) },
 
   // ---------------- Recuperação
   { id: 'chute-30', cat: 'recovery', type: 'parachute', icon: 'chute', name: 'Paraquedas 30 cm', desc: 'Até ≈ 100 g.',
@@ -210,6 +240,16 @@ const ICONS = {
   cell: S('<rect x="6" y="15" width="34" height="18" rx="4" fill="currentColor" fill-opacity=".15"/><path d="M40 20h3v8h-3M14 24h6M17 21v6M28 24h6"/>'),
   coin: S('<circle cx="24" cy="24" r="16" fill="currentColor" fill-opacity=".3"/><circle cx="24" cy="24" r="11"/><path d="M20 24h8M24 20v8"/>'),
   washers: S('<path d="M24 4v40" stroke-width="3"/><rect x="10" y="12" width="28" height="5" rx="2" fill="currentColor" fill-opacity=".3"/><rect x="10" y="20" width="28" height="5" rx="2" fill="currentColor" fill-opacity=".3"/><rect x="10" y="28" width="28" height="5" rx="2" fill="currentColor" fill-opacity=".3"/>'),
+  screw: S('<path d="M14 14h20v6H14z" fill="currentColor" fill-opacity=".3"/><path d="M20 20v22h8V20M20 26l8 3M20 32l8 3M20 38l8 3M19 17h10"/>'),
+  rivet: S('<path d="M12 18c0-6 24-6 24 0z" fill="currentColor" fill-opacity=".3"/><path d="M20 18v20h8V18M18 38h12"/>'),
+  threaded: S('<path d="M24 4v40" stroke-width="3"/><path d="M20 8l8 3M20 14l8 3M20 20l8 3M20 26l8 3M20 32l8 3"/><rect x="15" y="38" width="18" height="6" rx="1" fill="currentColor" fill-opacity=".3"/>'),
+  standoff: S('<path d="M18 10h12l4 7v14l-4 7H18l-4-7V17z" fill="currentColor" fill-opacity=".2"/><circle cx="24" cy="24" r="4"/>'),
+  tape: S('<circle cx="22" cy="24" r="15" fill="currentColor" fill-opacity=".2"/><circle cx="22" cy="24" r="7"/><path d="M37 24h8v8h-12"/>'),
+  epoxy: S('<path d="M10 34h28M12 34c2-6 22-6 24 0" fill="currentColor" fill-opacity=".3"/><path d="M18 8h12v10H18zM22 18v6M26 18v6" stroke-opacity=".7"/>'),
+  ziptie: S('<circle cx="22" cy="26" r="14"/><rect x="32" y="8" width="8" height="10" rx="1" fill="currentColor" fill-opacity=".3"/><path d="M36 18v4"/>'),
+  velcro: S('<rect x="6" y="14" width="36" height="9" rx="1" fill="currentColor" fill-opacity=".3"/><rect x="6" y="25" width="36" height="9" rx="1"/><path d="M10 25v-2M16 25v-2M22 25v-2M28 25v-2M34 25v-2M40 25v-2"/>'),
+  hook: S('<rect x="4" y="14" width="34" height="20" rx="2" fill="currentColor" fill-opacity=".12"/><path d="M10 12h32v24h-6" stroke-width="2.5"/>'),
+  'fins-ttw': S('<path d="M4 30h40" stroke-opacity=".5"/><path d="M14 30l8-16h12l6 16" fill="currentColor" fill-opacity=".15"/><path d="M16 30v8h20v-8" stroke-dasharray="3 2"/>'),
   egg: S('<path d="M24 6c8 0 14 14 14 22a14 14 0 0 1-28 0c0-8 6-22 14-22z" fill="currentColor" fill-opacity=".12"/>'),
 };
 export const itemIcon = (key) => ICONS[key] ?? ICONS.payload;

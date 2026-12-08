@@ -23,6 +23,9 @@ Modelar o Evxf‑01 expôs pontos onde o software pode evoluir.
 | Mecanismos (trava, dobradiças) com massa/posição automática do rotor | Hoje o rotor já desenha dobradiça, elástico e trava no 3D, mas a massa deles ainda é um campo manual |
 | Animação da abertura do rotor (queima da linha → pás abrindo) | Comunicar a sequência do mecanismo |
 | Modelos 3D importados (glTF/STL) para peças do inventário | Representar peças comerciais exatas |
+| ~~Fixações editáveis e retenção do motor~~ | Feito: tipo *Fixação*, aletas TTW/fendas/filete, montagem das massas e retenção do motor |
+| Massa das ferragens de retenção do motor calculada automaticamente | Hoje a retenção é só visual (use uma Fixação para somar a massa) |
+| Preços e fornecedores na lista de materiais | Estimar o custo do foguete |
 | Clusters e multi-estágios | Projetos avançados |
 | Exportação de STL das peças impressas (coifa, fin-can, anéis, colar) | Ligação direta com impressão 3D |
 
@@ -31,6 +34,7 @@ Modelar o Evxf‑01 expôs pontos onde o software pode evoluir.
 |------|---------|
 | ~~Arrastar componentes na árvore e no 2D~~ | Feito: inventário com arrastar e soltar para 2D, 3D e árvore |
 | Comparar dois projetos lado a lado | Iterações de projeto |
+| ~~Ficha de peça/material e giro na vista 2D~~ | Feito: dica ao passar o mouse, ficha ao clicar (raio‑X), rolagem e orientação vertical no 2D |
 | Animação do voo no 3D com a trajetória | Comunicabilidade |
 | Preferência de unidades (mm/pol, g/oz) | Alcance (o idioma PT/EN/FR já está feito) |
 | Números das cotas 2D no formato do idioma (vírgula decimal em PT/FR) | Consistência |

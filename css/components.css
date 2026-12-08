@@ -307,3 +307,16 @@ body.is-dragging-part, body.is-dragging-part * { cursor: ew-resize !important; u
 .tree-item.drop-invalid { outline: 2px dashed var(--danger); outline-offset: -2px; }
 .tree-item:not(.root) { touch-action: pan-y; }
 .view2d .part.selected { cursor: ew-resize; }
+
+/* ---------- Lista de materiais ---------- */
+.bom-summary { gap: 12px; align-items: baseline; margin: 4px 0 8px; flex-wrap: wrap; }
+.bom-scroll { max-height: min(60vh, 560px); overflow: auto; border: 1px solid var(--gray-200); border-radius: var(--radius-sm); }
+.bom-table { width: 100%; border-collapse: collapse; font-size: var(--fs-sm); }
+.bom-table thead th { position: sticky; top: 0; z-index: 1; background: var(--gray-0); text-align: left; font-size: var(--fs-xs); color: var(--gray-600); padding: 7px 8px; border-bottom: 1px solid var(--gray-200); }
+.bom-table td { padding: 5px 8px; border-bottom: 1px solid var(--gray-100); vertical-align: top; }
+.bom-table .num { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; font-weight: 600; color: var(--space-700); }
+.bom-table .bom-check { width: 28px; }
+.bom-table .bom-check input { accent-color: var(--space-500); width: 16px; height: 16px; }
+.bom-group th { text-align: left; padding: 9px 8px 5px; background: var(--space-50); color: var(--space-700); font-size: var(--fs-xs); text-transform: uppercase; letter-spacing: 0.06em; }
+.bom-table tr.is-done td { color: var(--gray-400); }
+.bom-table tr.is-done td:nth-child(3) { text-decoration: line-through; }

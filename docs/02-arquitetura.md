@@ -102,15 +102,26 @@ js/
     inventoryPanel.js   Inventário com busca, filtros por categoria e cartões arrastáveis
     dragDrop.js         Arrastar e soltar com Pointer Events (mouse, toque longo, Esc cancela)
     placement.js        Decide pai, posição e ordem de uma peça solta no 2D, 3D ou árvore
+    partInfoCard.js     Dica ao passar o mouse e ficha da peça/material ao clicar (2D e 3D)
+    bomDialog.js        Diálogo da lista de materiais (marcar comprados, copiar, CSV, imprimir)
   i18n/
     i18n.js             t(texto, {params}); a chave é o próprio texto em português
     domTranslate.js     Traduz textos e atributos do DOM fora do português
     en.js, fr.js        Dicionários inglês e francês
   views/
-    view2d.js           Desenho SVG (perfil, internos, CG/CP, cotas)
-    view3d.js           Cena Three.js (lathe, extrusões, raio-X, fiação, duplo clique aproxima)
+    view2d.js           Desenho SVG (perfil, internos, motor em corte, fixações, CG/CP, cotas);
+                        giro em torno do eixo (rolagem) e orientação horizontal/vertical
+    view3d.js           Cena Three.js (lathe, extrusões, raio-X, fiação, duplo clique aproxima,
+                        seleção que atravessa cascas transparentes)
     parts3d.js          Peças 3D detalhadas: placas, baterias, servo, fio de queima,
-                        ferragens, rotor completo (dobradiça, elástico, trava) e motor em corte
+                        ferragens, rotor completo (dobradiça, elástico, trava), motor em corte,
+                        ponta do motor, retenção, fixações, trenó e raiz das aletas.
+                        Cada malha leva userData.part (chave da subpeça) via P()
+    textures3d.js       Texturas procedurais por material (camadas de impressão, kraft,
+                        madeira, polionda, espuma, fibra, metal escovado, argila)
+  data/partInfo.js      Descrição de cada tipo, subpeça e modelo (fichas) e material das subpeças
+  model/bom.js          Lista de materiais: peças, matéria-prima (com perdas), eletrônica,
+                        fixações e propulsão (KNO₃/sorbitol, bentonita, tubo) a partir do projeto
   examples/             Projetos de exemplo (inclui Evxf-01)
 tests/                  Testes de física, formato de arquivo, traduções e peças 3D (node:test)
 .claude/launch.json     Servidor local sem cache (python tools/serve.py 8081)
@@ -197,6 +208,9 @@ Ver [10-deploy-github-pages.md](10-deploy-github-pages.md). Settings → Pages �
 
 - **Novo tipo de componente:** adicionar entrada em `componentTypes.js` (campos + padrões), tratar massa em `rocketModel.js`, aerodinâmica em `barrowman.js`/`drag.js` (se externo) e desenho em `view2d.js`/`view3d.js`.
 - **Nova peça no inventário:** entrada em `data/catalog.js` (categoria, ícone, `make(ctx)`). Se for uma massa com forma própria, acrescente o modelo em `MASS_VARIANTS` e um `case` em `buildMass` (`views/parts3d.js`).
+- **Nova subpeça desenhada:** envolva a malha com `P(malha, 'chave')` (3D) ou `part('chave', …)` (2D) e escreva a ficha em `data/partInfo.js` (`PART_INFO`, e `SUBPART_MATERIAL` se tiver material próprio). O teste `tests/fixings-bom.test.js` falha se faltar a ficha.
+- **Nova fixação:** acrescente o `kind` no campo do tipo `fastener` (`componentTypes.js`), a massa em `fastenerMass` e o comprimento em `fastenerLength` (`rocketModel.js`), o desenho em `buildFastener` (3D) e `drawFastener` (2D) e a linha da lista de materiais em `fastenerItems` (`model/bom.js`).
+- **Novo material:** entrada em `data/materials.js` (densidade, temperatura, `uses`) e, para a textura 3D, a família em `FAMILY` (`views/textures3d.js`).
 - **Novo texto na interface:** escreva em português com `t('…')` e rode `node tools/i18n-extract.mjs --missing en` (e `fr`) para listar o que traduzir; o teste `tests/i18n.test.js` falha se faltar.
 - **Novo propelente:** entrada em `propellants.js` com densidade, c*, k e lei de queima.
 - **Novo motor comercial:** entrada em `motorsEstes.js` ou importação `.eng` pelo usuário.

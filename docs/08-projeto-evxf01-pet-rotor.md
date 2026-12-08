@@ -50,6 +50,14 @@ O gargalo PCO 1881 tem furo de **≈ 21,7 mm**. Um motor que passe por ali teria
 
 **Total na decolagem ≈ 255 g** · comprimento 535 mm · CG 335 mm · CP 416 mm da ponta.
 
+**Como as peças ficam presas** (todas editáveis no IDE; a massa delas já está nas massas acima, por isso estão com *Somar a massa ao foguete* desmarcado):
+- Coifa ↔ colar: 3 parafusos M3 × 6 mm com porca, a 120°.
+- Emenda das garrafas: luva de PETG por dentro + 2 voltas de fita isolante por fora.
+- Garrafa ↔ fin-can: junta de epóxi.
+- Aletas: encaixadas em fendas do fin-can impresso e coladas.
+- Motor: 3 voltas de fita isolante envolvendo motor e tubo-motor.
+- Eletrônica num trenó de compensado com 2 barras roscadas M3; bateria com 2 abraçadeiras; fio de queima com 2 parafusos M2 na parede do colar.
+
 Alternativas de material: aletas de **balsa 3 mm** (mais leves e aerodinâmicas, com bordo arredondado) ou **PETG impresso** integrado à cauda (≈ +20 g na cauda — reduz a margem; o app mostra o efeito na hora).
 
 ## 4. Motor KNSB (E39)
@@ -134,6 +142,7 @@ Deriva × vento (5°): 0 m/s → 35 m; 3 m/s → 64 m; 6 m/s → 152 m. A compar
 6. **Voo Evxf‑01** com o motor KNSB.
 
 ## 8. Lista de materiais
+A lista completa, com quantidades e margem de perda, é gerada pelo próprio IDE: botão **Lista de materiais** na aba Projeto (pode ser copiada, baixada em CSV ou impressa). Resumo:
 - 2 garrafas PET 600 mL lisas; filamento PETG (~80 g); chapa de polionda 2 e 3 mm; compensado 3 mm; canudo rígido.
 - Tubo de papelão kraft Ø int. 22 mm parede 3 mm (motor) e Ø int. ~28,5 mm (tubo-motor); bentonita (areia sanitária pura) moída.
 - KNO₃ e sorbitol (ver legislação); balança 0,1 g.

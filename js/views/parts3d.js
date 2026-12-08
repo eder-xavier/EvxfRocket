@@ -70,6 +70,11 @@ export const WIRED = new Set(['burnWire', 'servo', 'buzzer', 'switch', 'screwSwi
 export const BRAINS = new Set(['flightComputer', 'arduinoNano', 'esp32', 'altimeter']);
 
 // ------------------------------------------------------------------ utilidades
+/** Marca as malhas de um objeto com a chave da subpeça (para a ficha de informação). */
+export function P(obj, key) {
+  obj.traverse?.((m) => { if (m.isMesh && !m.userData.part) m.userData.part = key; });
+  return obj;
+}
 function box(T, mk, w, h, d, color, x = 0, y = 0, z = 0, opts) {
   const m = mk(new T.BoxGeometry(w, h, d), color, opts);
   m.position.set(x, y, z);
@@ -133,20 +138,20 @@ export function buildMass(T, c, L, r, mk, { fired = false } = {}) {
   switch (v) {
     case 'flightComputer': {
       const w = W(0.018);
-      g.add(pcb(T, mk, { w, l: L, color: c.color, usb: true, chips: [[0.007, 0.007, 0.0012, 0], [0.003, 0.0012, 0.0012, -L * 0.25, COL.metal, true]] }));
+      g.add(P(pcb(T, mk, { w, l: L, color: c.color, usb: true, chips: [[0.007, 0.007, 0.0012, 0], [0.003, 0.0012, 0.0012, -L * 0.25, COL.metal, true]] }), 'nano'));
       // BMP280 em espaçadores sobre a Nano
       const sub = pcb(T, mk, { w: Math.min(w * 0.75, 0.011), l: Math.min(L * 0.3, 0.014), color: 0x3b3f5c, headers: false, chips: [[0.0025, 0.0025, 0.001, 0, COL.metal, true]] });
       sub.position.set(0, L * 0.2, 0.006);
-      g.add(sub);
-      for (const sx of [-1, 1]) g.add(cyl(T, mk, 0.0006, 0.0006, 0.005, COL.metal, sx * w * 0.25, L * 0.2, 0.0035, { metal: true }, 8));
+      g.add(P(sub, 'bmp280'));
+      for (const sx of [-1, 1]) g.add(P(cyl(T, mk, 0.0006, 0.0006, 0.005, COL.metal, sx * w * 0.25, L * 0.2, 0.0035, { metal: true }, 8), 'standoff'));
       g.children.at(-1).rotation.x = Math.PI / 2; g.children.at(-2).rotation.x = Math.PI / 2;
       // módulo MOSFET no verso
       const mos = pcb(T, mk, { w: Math.min(w * 0.85, 0.016), l: Math.min(L * 0.32, 0.018), color: 0x1f2b4d, headers: false });
       mos.position.set(0, -L * 0.28, -0.0085);
-      g.add(mos);
-      g.add(box(T, mk, 0.006, 0.0045, 0.0028, COL.black, 0, -L * 0.28, -0.011));
-      g.add(box(T, mk, 0.006, 0.0035, 0.0006, COL.metal, 0, -L * 0.28 + 0.004, -0.0122, { metal: true }));
-      g.add(box(T, mk, 0.008, 0.004, 0.005, 0x2a4c9c, 0, -L * 0.28 - 0.0065, -0.0105));
+      g.add(P(mos, 'mosfetBoard'));
+      g.add(P(box(T, mk, 0.006, 0.0045, 0.0028, COL.black, 0, -L * 0.28, -0.011), 'mosfetChip'));
+      g.add(P(box(T, mk, 0.006, 0.0035, 0.0006, COL.metal, 0, -L * 0.28 + 0.004, -0.0122, { metal: true }), 'mosfetChip'));
+      g.add(P(box(T, mk, 0.008, 0.004, 0.005, 0x2a4c9c, 0, -L * 0.28 - 0.0065, -0.0105), 'terminal'));
       break;
     }
     case 'arduinoNano':
@@ -202,11 +207,11 @@ export function buildMass(T, c, L, r, mk, { fired = false } = {}) {
     }
     case 'lipo': {
       const w = W(0.02);
-      g.add(box(T, mk, w, L * 0.88, Math.min(r, 0.006), c.color, 0, -L * 0.06, 0, { metal: true, roughness: 0.35 }));
-      g.add(box(T, mk, w * 0.95, L * 0.1, 0.0012, 0x1f2b4d, 0, L * 0.43, 0)); // placa de proteção
-      g.add(wire(T, mk, [[-0.0015, L * 0.47, 0], [-0.002, L * 0.55, 0.002], [0.0, L * 0.6, 0.004]], 0.0005, COL.red));
-      g.add(wire(T, mk, [[0.0015, L * 0.47, 0], [0.002, L * 0.55, 0.002], [0.002, L * 0.6, 0.004]], 0.0005, COL.wireBlack));
-      g.add(box(T, mk, 0.005, 0.003, 0.0025, COL.white, 0.001, L * 0.61, 0.004));
+      g.add(P(box(T, mk, w, L * 0.88, Math.min(r, 0.006), c.color, 0, -L * 0.06, 0, { metal: true, roughness: 0.35 }), 'lipoCell'));
+      g.add(P(box(T, mk, w * 0.95, L * 0.1, 0.0012, 0x1f2b4d, 0, L * 0.43, 0), 'protectionBoard')); // placa de proteção
+      g.add(P(wire(T, mk, [[-0.0015, L * 0.47, 0], [-0.002, L * 0.55, 0.002], [0.0, L * 0.6, 0.004]], 0.0005, COL.red), 'wire'));
+      g.add(P(wire(T, mk, [[0.0015, L * 0.47, 0], [0.002, L * 0.55, 0.002], [0.002, L * 0.6, 0.004]], 0.0005, COL.wireBlack), 'wire'));
+      g.add(P(box(T, mk, 0.005, 0.003, 0.0025, COL.white, 0.001, L * 0.61, 0.004), 'jst'));
       break;
     }
     case 'bat9v': {
@@ -245,15 +250,15 @@ export function buildMass(T, c, L, r, mk, { fired = false } = {}) {
     case 'burnWire': {
       // bloco de terminais cerâmico, dois postes de latão e a bobina de nicromo entre eles
       const w = W(0.016);
-      g.add(box(T, mk, w, Math.min(L, 0.006), Math.min(r, 0.006), COL.ceramic, 0, -L * 0.25, 0));
+      g.add(P(box(T, mk, w, Math.min(L, 0.006), Math.min(r, 0.006), COL.ceramic, 0, -L * 0.25, 0), 'terminalBlock'));
       for (const sx of [-1, 1]) {
-        g.add(cyl(T, mk, 0.0013, 0.0013, Math.max(L * 0.6, 0.004), COL.brass, sx * w * 0.35, L * 0.12, 0, { metal: true }, 10));
-        g.add(cyl(T, mk, 0.0022, 0.0022, 0.0012, COL.brass, sx * w * 0.35, L * 0.4, 0, { metal: true }, 6));
+        g.add(P(cyl(T, mk, 0.0013, 0.0013, Math.max(L * 0.6, 0.004), COL.brass, sx * w * 0.35, L * 0.12, 0, { metal: true }, 10), 'brassPost'));
+        g.add(P(cyl(T, mk, 0.0022, 0.0022, 0.0012, COL.brass, sx * w * 0.35, L * 0.4, 0, { metal: true }, 6), 'brassPost'));
       }
       const coil = helix(T, mk, 0.0012, w * 0.6, 7, 0.00022, fired ? 0x3a2a26 : COL.nichrome, { metal: true });
       coil.rotation.z = Math.PI / 2;
       coil.position.y = L * 0.25;
-      g.add(coil);
+      g.add(P(coil, 'nichrome'));
       break;
     }
     case 'servo': {
@@ -367,7 +372,7 @@ export function buildMass(T, c, L, r, mk, { fired = false } = {}) {
     default:
       return null; // usa a representação genérica pela categoria
   }
-  return g;
+  return P(g, v);
 }
 
 // ------------------------------------------------------------------ rotor
@@ -415,30 +420,30 @@ export function buildRotor(T, c, o, mk) {
     const pinX = R + pinOff;
     // --- dobradiça
     if (hinge === 'printed') {
-      holder.add(box(T, mk, 0.004, 0.012, ch * 0.75, 0x434957, R + 0.002, hingeY + 0.002, 0)); // base colada no colar
-      for (const sz of [-1, 1]) holder.add(box(T, mk, 0.006, 0.007, 0.0025, 0x434957, R + 0.004, hingeY, sz * ch * 0.3));
+      holder.add(P(box(T, mk, 0.004, 0.012, ch * 0.75, 0x434957, R + 0.002, hingeY + 0.002, 0), 'hingeBase')); // base colada no colar
+      for (const sz of [-1, 1]) holder.add(P(box(T, mk, 0.006, 0.007, 0.0025, 0x434957, R + 0.004, hingeY, sz * ch * 0.3), 'hingeBase'));
       const pin = cyl(T, mk, 0.0009, 0.0009, ch * 0.75, COL.steel, pinX, hingeY, 0, { metal: true }, 10);
       pin.rotation.x = Math.PI / 2;
-      holder.add(pin);
+      holder.add(P(pin, 'hingePin'));
     } else {
       // dobradiça de fita: tira flexível colada no corpo e na pá
-      holder.add(box(T, mk, 0.0004, 0.014, ch * 0.9, 0xc3cad8, R + 0.0002, hingeY + 0.004, 0));
+      holder.add(P(box(T, mk, 0.0004, 0.014, ch * 0.9, 0xc3cad8, R + 0.0002, hingeY + 0.004, 0), 'tapeHinge'));
     }
     // --- pá
     const pivot = new T.Group();
     pivot.position.set(pinX, hingeY, 0);
     pivot.rotation.z = angle;
-    const blade = mk(bladeGeo, c.color);
+    const blade = P(mk(bladeGeo, c.color), 'blade');
     blade.rotation.y = deployed ? (c.pitch ?? -6) * Math.PI / 180 : 0;
     // reforço da raiz (presa ao pino)
     const leaf = box(T, mk, t * 1.8, Math.min(0.02, bl * 0.14), ch * 0.5, 0x434957, t / 2, -Math.min(0.02, bl * 0.14) / 2, 0);
-    blade.add(leaf);
+    blade.add(P(leaf, 'bladeRoot'));
     if (isPolionda) {
       // nervuras (canais) da polionda ao longo da pá
       const ribs = Math.max(3, Math.round(ch / 0.004));
       for (let k = 1; k < ribs; k++) {
         const z = -ch / 2 + (ch * k) / ribs;
-        for (const x of [-0.00015, t + 0.00015]) blade.add(box(T, mk, 0.0003, bl * 0.8, 0.0005, 0x16317a, x, -bl * 0.52, z));
+        for (const x of [-0.00015, t + 0.00015]) blade.add(P(box(T, mk, 0.0003, bl * 0.8, 0.0005, 0x16317a, x, -bl * 0.52, z), 'flute'));
       }
     }
     pivot.add(blade);
@@ -448,25 +453,25 @@ export function buildRotor(T, c, o, mk) {
       const hookY = hingeY + Math.min(0.02, Math.max(0.01, (c.hubLength ?? 0.02) * 0.6));
       const s = bl * 0.22;
       const B = [pinX + s * dir[0] + nrm[0] * t, hingeY + s * dir[1] + nrm[1] * t, 0];
-      holder.add(box(T, mk, 0.003, 0.004, 0.003, 0x434957, R + 0.0015, hookY, 0)); // gancho
-      holder.add(rod(T, mk, [R + 0.003, hookY, 0.0012], [B[0], B[1], 0.0012], 0.0006, COL.rubber));
-      holder.add(rod(T, mk, [R + 0.003, hookY, -0.0012], [B[0], B[1], -0.0012], 0.0006, COL.rubber));
+      holder.add(P(box(T, mk, 0.003, 0.004, 0.003, 0x434957, R + 0.0015, hookY, 0), 'hook')); // gancho
+      holder.add(P(rod(T, mk, [R + 0.003, hookY, 0.0012], [B[0], B[1], 0.0012], 0.0006, COL.rubber), 'elastic'));
+      holder.add(P(rod(T, mk, [R + 0.003, hookY, -0.0012], [B[0], B[1], -0.0012], 0.0006, COL.rubber), 'elastic'));
     } else if (spring === 'torsion') {
       const sp = helix(T, mk, 0.0016, ch * 0.4, 6, 0.0003, COL.steel, { metal: true });
       sp.rotation.x = Math.PI / 2;
       sp.position.set(pinX, hingeY, 0);
-      holder.add(sp);
+      holder.add(P(sp, 'torsionSpring'));
     }
     // --- berço das pontas (segura a ponta dobrada contra o corpo)
     if (retention !== 'none') {
       const tipY = hingeY - bl * 0.97;
-      holder.add(box(T, mk, 0.0035, 0.007, ch * 0.5, 0x434957, R + 0.0017, tipY, 0));
-      holder.add(box(T, mk, 0.0012, 0.009, ch * 0.5, 0x434957, R + pinOff + t + 0.0012, tipY - 0.001, 0));
+      holder.add(P(box(T, mk, 0.0035, 0.007, ch * 0.5, 0x434957, R + 0.0017, tipY, 0), 'tipCradle'));
+      holder.add(P(box(T, mk, 0.0012, 0.009, ch * 0.5, 0x434957, R + pinOff + t + 0.0012, tipY - 0.001, 0), 'tipCradle'));
     }
     // --- trava por servo: pino atravessando a pá
     if (retention === 'servoPin' && !deployed) {
       const y0 = hingeY - bl * retAt;
-      holder.add(rod(T, mk, [inner * 0.6, y0, 0], [R + pinOff + t + 0.003, y0, 0], 0.0008, COL.steel, { metal: true }));
+      holder.add(P(rod(T, mk, [inner * 0.6, y0, 0], [R + pinOff + t + 0.003, y0, 0], 0.0008, COL.steel, { metal: true }), 'servoPin'));
     }
     g.add(holder);
   }
@@ -481,15 +486,15 @@ export function buildRotor(T, c, o, mk) {
       const loop = mk(new T.TorusGeometry(Rl, 0.0005, 6, 64), COL.nylon);
       loop.rotation.x = Math.PI / 2;
       loop.position.y = loopY;
-      g.add(loop);
+      g.add(P(loop, 'nylonLoop'));
       // a linha entra no corpo por um furo e passa pela bobina de nicromo
-      g.add(wire(T, mk, [[Rl, loopY, 0.0005], [R + 0.001, loopY - 0.002, 0], hole, [inner * 0.6, (loopY + bwY) / 2, 0], [0.0005, bwY + 0.002, 0]], 0.00045, COL.nylon));
-      g.add(cyl(T, mk, 0.0013, 0.0013, 0.004, COL.dark, R * 0.99, loopY - 0.003, 0, undefined, 10)); // ilhó
+      g.add(P(wire(T, mk, [[Rl, loopY, 0.0005], [R + 0.001, loopY - 0.002, 0], hole, [inner * 0.6, (loopY + bwY) / 2, 0], [0.0005, bwY + 0.002, 0]], 0.00045, COL.nylon), 'nylonLine'));
+      g.add(P(cyl(T, mk, 0.0013, 0.0013, 0.004, COL.dark, R * 0.99, loopY - 0.003, 0, undefined, 10), 'grommet')); // ilhó
       g.children.at(-1).rotation.z = Math.PI / 2;
     } else {
       // pontas cortadas da linha após a queima
-      g.add(wire(T, mk, [hole, [R + 0.004, loopY - 0.008, 0.002], [R + 0.006, loopY - 0.016, 0.001]], 0.00045, COL.nylon));
-      g.add(wire(T, mk, [[0.0005, bwY + 0.002, 0], [inner * 0.3, bwY + 0.006, 0], [inner * 0.45, bwY + 0.012, 0]], 0.00045, COL.nylon));
+      g.add(P(wire(T, mk, [hole, [R + 0.004, loopY - 0.008, 0.002], [R + 0.006, loopY - 0.016, 0.001]], 0.00045, COL.nylon), 'cutLine'));
+      g.add(P(wire(T, mk, [[0.0005, bwY + 0.002, 0], [inner * 0.3, bwY + 0.006, 0], [inner * 0.45, bwY + 0.012, 0]], 0.00045, COL.nylon), 'cutLine'));
     }
   }
   return g;
@@ -529,7 +534,7 @@ export function buildMotor(T, motor, item, top, mk) {
   const wall = cfg?.casing?.wallThickness ?? D * 0.08;
   const ri = Math.max(ro - wall, ro * 0.6);
   const base = top - Lm;
-  g.add(cutSolid(T, mk, ringProf(ri, ro, base, top), COL.kraft, { roughness: 0.85 }));
+  g.add(P(cutSolid(T, mk, ringProf(ri, ro, base, top), COL.kraft, { roughness: 0.85 }), 'motorCasing'));
 
   if (motor?.kind === 'sugar' && cfg) {
     const gr = cfg.grains, nz = cfg.nozzle;
@@ -539,29 +544,29 @@ export function buildMotor(T, motor, item, top, mk) {
     const scale = Math.min(1, (Lm - nl - 0.004) / grainsLen);
     const bh = Math.max(0.004, Lm - nl - grainsLen * scale);
     const rc = gr.coreDiameter / 2, rg = Math.min(gr.outerDiameter / 2, ri);
-    g.add(cutSolid(T, mk, ringProf(0, ri, top - bh, top), COL.clay)); // tampa de bentonita
+    g.add(P(cutSolid(T, mk, ringProf(0, ri, top - bh, top), COL.clay), 'forwardCap')); // tampa de bentonita
     let yy = top - bh;
     for (let i = 0; i < gr.count; i++) {
       const gl = gr.length * scale;
-      g.add(cutSolid(T, mk, ringProf(rc, rg, yy - gl, yy), COL.prop, { roughness: 0.9 }));
-      if (gr.inhibitOuter && rg < ri) g.add(cutSolid(T, mk, ringProf(rg, ri, yy - gl, yy), 0x7e8593));
+      g.add(P(cutSolid(T, mk, ringProf(rc, rg, yy - gl, yy), COL.prop, { roughness: 0.9 }), 'grain'));
+      if (gr.inhibitOuter && rg < ri) g.add(P(cutSolid(T, mk, ringProf(rg, ri, yy - gl, yy), 0x7e8593), 'inhibitor'));
       yy -= gl + gap * scale;
     }
     // bocal C-D: entrada → garganta → saída
     const rt = nz.throatDiameter / 2, re = Math.min(nz.exitDiameter / 2, ri * 0.95);
     const rin = Math.min(rc * 1.3, ri * 0.8);
-    g.add(cutSolid(T, mk, [[rin, base + nl], [rt, base + nl * 0.55], [re, base], [ri, base], [ri, base + nl]], COL.clay));
+    g.add(P(cutSolid(T, mk, [[rin, base + nl], [rt, base + nl * 0.55], [re, base], [ri, base], [ri, base + nl]], COL.clay), 'nozzle'));
     // ignitor (skib): cabeça dentro do núcleo e dois fios saindo pelo bocal
     const head = top - bh - gr.length * scale * 0.6;
-    g.add(cyl(T, mk, rc * 0.45, rc * 0.45, 0.004, COL.red, 0, head, 0, undefined, 10));
-    for (const sx of [-1, 1]) g.add(wire(T, mk, [[sx * 0.0005, head, 0], [sx * 0.0006, base + 0.002, 0], [sx * 0.002, base - 0.012, 0.002], [sx * 0.006, base - 0.03, 0]], 0.00035, sx < 0 ? COL.red : COL.wireBlack));
+    g.add(P(cyl(T, mk, rc * 0.45, rc * 0.45, 0.004, COL.red, 0, head, 0, undefined, 10), 'igniter'));
+    for (const sx of [-1, 1]) g.add(P(wire(T, mk, [[sx * 0.0005, head, 0], [sx * 0.0006, base + 0.002, 0], [sx * 0.002, base - 0.012, 0.002], [sx * 0.006, base - 0.03, 0]], 0.00035, sx < 0 ? COL.red : COL.wireBlack), 'igniterWire'));
   } else {
     const nl = Lm * 0.12, pl = Lm * 0.5, dl = Lm * 0.18;
-    g.add(cutSolid(T, mk, [[ro * 0.22, base + nl], [ro * 0.16, base + nl * 0.5], [ro * 0.4, base], [ri, base], [ri, base + nl]], COL.clay));
+    g.add(P(cutSolid(T, mk, [[ro * 0.22, base + nl], [ro * 0.16, base + nl * 0.5], [ro * 0.4, base], [ri, base], [ri, base + nl]], COL.clay), 'clayNozzle'));
     // propelente de queima frontal com pequeno cone no fim
-    g.add(cutSolid(T, mk, [[0, base + nl + Lm * 0.04], [ro * 0.22, base + nl], [ri, base + nl], [ri, base + nl + pl], [0, base + nl + pl]], 0x3a3f4a, { roughness: 0.9 }));
-    g.add(cutSolid(T, mk, ringProf(0, ri, base + nl + pl, base + nl + pl + dl), 0x6b6f78));
-    g.add(cutSolid(T, mk, ringProf(0, ri, top - 0.002, top), COL.white));
+    g.add(P(cutSolid(T, mk, [[0, base + nl + Lm * 0.04], [ro * 0.22, base + nl], [ri, base + nl], [ri, base + nl + pl], [0, base + nl + pl]], 0x3a3f4a, { roughness: 0.9 }), 'propellant'));
+    g.add(P(cutSolid(T, mk, ringProf(0, ri, base + nl + pl, base + nl + pl + dl), 0x6b6f78), 'delay'));
+    g.add(P(cutSolid(T, mk, ringProf(0, ri, top - 0.002, top), COL.white), 'ejectionCap'));
   }
   return g;
 }
@@ -572,8 +577,8 @@ export function buildParachute(T, c, { packedLen, r, deployed, topY }, mk) {
   const g = new T.Group();
   if (!deployed) {
     const m = mk(new T.CapsuleGeometry(r * 0.85, Math.max(packedLen - 1.7 * r, 0.001), 6, 16), c.color, { roughness: 0.8 });
-    g.add(m);
-    g.add(helix(T, mk, r * 0.88, packedLen * 0.7, 2.5, 0.0004, COL.nylon));
+    g.add(P(m, 'canopy'));
+    g.add(P(helix(T, mk, r * 0.88, packedLen * 0.7, 2.5, 0.0004, COL.nylon), 'shroudLine'));
     return g;
   }
   const rc = c.diameter / 2;
@@ -581,13 +586,214 @@ export function buildParachute(T, c, { packedLen, r, deployed, topY }, mk) {
   const canopy = mk(new T.SphereGeometry(rc, 36, 12, 0, Math.PI * 2, 0, Math.PI / 2.6), c.color, { roughness: 0.8 });
   canopy.scale.y = 0.6;
   canopy.position.y = topY + h;
-  g.add(canopy);
+  g.add(P(canopy, 'canopy'));
   const lines = c.lineCount ?? 6;
   const rimY = topY + h + rc * 0.6 * Math.cos(Math.PI / 2.6);
   const rimR = rc * Math.sin(Math.PI / 2.6);
   for (let i = 0; i < lines; i++) {
     const a = (i / lines) * Math.PI * 2;
-    g.add(rod(T, mk, [rimR * Math.cos(a), rimY, rimR * Math.sin(a)], [0, topY + 0.01, 0], 0.0003, COL.nylon));
+    g.add(P(rod(T, mk, [rimR * Math.cos(a), rimY, rimR * Math.sin(a)], [0, topY + 0.01, 0], 0.0003, COL.nylon), 'shroudLine'));
+  }
+  return g;
+}
+
+// ------------------------------------------------------------------ motor por fora, retenção e fixações
+/** Lathe completo (360°) de um contorno [[r, y], …]. */
+function solid(T, mk, prof, color, opts, seg = 32) {
+  return mk(new T.LatheGeometry(prof.map(([r, y]) => new T.Vector2(Math.max(r, 0), y)), seg), color, opts);
+}
+/** Posição radial com a mesma convenção de ângulo das aletas. */
+const radial = (r, a, y) => [r * Math.cos(a), y, -r * Math.sin(a)];
+
+/**
+ * Motor visto de fora (sem raio-X): carcaça inteira, face e cone do bocal e fios do ignitor.
+ * Fica escondido pelo corpo; só o que passa da cauda aparece.
+ */
+export function buildMotorAft(T, motor, item, top, mk) {
+  const g = new T.Group();
+  const D = item.diameter, Lm = item.length, ro = D / 2, base = top - Lm;
+  const cfg = motor?.config;
+  const ri = Math.max(ro - (cfg?.casing?.wallThickness ?? D * 0.08), ro * 0.6);
+  g.add(P(cyl(T, mk, ro, ro, Lm, COL.kraft, 0, base + Lm / 2, 0, { roughness: 0.85 }, 32), 'motorCasing'));
+  const sugar = motor?.kind === 'sugar' && cfg;
+  const nl = sugar ? Math.min(cfg.nozzle.length, Lm * 0.3) : Lm * 0.12;
+  const rt = sugar ? cfg.nozzle.throatDiameter / 2 : ro * 0.16;
+  const re = sugar ? Math.min(cfg.nozzle.exitDiameter / 2, ri * 0.95) : ro * 0.4;
+  // face do bocal (anel) + cone divergente escuro (fuligem)
+  g.add(P(solid(T, mk, [[re, base - 0.0002], [ro * 0.995, base - 0.0002], [ro * 0.995, base + 0.0004], [re, base + 0.0004]], COL.clay, { roughness: 0.95 }), sugar ? 'nozzle' : 'clayNozzle'));
+  g.add(P(solid(T, mk, [[re, base - 0.0001], [rt, base + nl * 0.55]], 0x2b2f38, { roughness: 1 }), sugar ? 'nozzle' : 'clayNozzle'));
+  if (sugar) {
+    for (const sx of [-1, 1]) g.add(P(wire(T, mk, [[sx * 0.0004, base + nl * 0.6, 0], [sx * 0.0006, base - 0.001, 0], [sx * 0.002, base - 0.012, 0.002], [sx * 0.006, base - 0.03, 0]], 0.00035, sx < 0 ? COL.red : COL.wireBlack), 'igniterWire'));
+  }
+  return g;
+}
+
+/**
+ * Retenção do motor no fim do tubo-motor: gancho, fita, tampa rosqueada ou atrito.
+ * tubeEnd = altura da boca do tubo; base = altura do fim do motor.
+ */
+export function buildRetention(T, kind, { tubeR, tubeEnd, base, top, motorR, exitR }, mk) {
+  const g = new T.Group();
+  if (kind === 'hook') {
+    const len = Math.min(0.045, (tubeEnd - base) + 0.04);
+    const x = tubeR + 0.0004;
+    g.add(P(box(T, mk, 0.0006, len, 0.004, COL.steel, x, tubeEnd + len / 2 - (tubeEnd - base) - 0.0012, 0, { metal: true }), 'motorHook'));
+    g.add(P(box(T, mk, x - motorR * 0.55, 0.0006, 0.004, COL.steel, (x + motorR * 0.55) / 2, base - 0.0012, 0, { metal: true }), 'motorHook'));
+    g.add(P(cyl(T, mk, tubeR + 0.0009, tubeR + 0.0009, 0.006, 0x9aa1ad, 0, tubeEnd + len * 0.6, 0, { roughness: 0.7 }, 32), 'tapeBand'));
+  } else if (kind === 'tape') {
+    const r = Math.max(tubeR, motorR) + 0.0006;
+    const y0 = Math.min(base, tubeEnd) - 0.001, y1 = tubeEnd + 0.004;
+    g.add(P(cyl(T, mk, r, r, y1 - y0, 0x9aa1ad, 0, (y0 + y1) / 2, 0, { roughness: 0.6 }, 32), 'motorTape'));
+  } else if (kind === 'screwCap') {
+    const cr = tubeR + 0.0025;
+    const capY = Math.min(base, tubeEnd);
+    // colar rosqueado colado na boca do tubo (com fios de rosca)
+    g.add(P(solid(T, mk, [[tubeR, tubeEnd], [cr - 0.0006, tubeEnd], [cr - 0.0006, tubeEnd + 0.008], [tubeR, tubeEnd + 0.008]], 0x5e6573, { roughness: 0.5 }), 'screwCap'));
+    for (let i = 0; i < 4; i++) g.add(P(mk(new T.TorusGeometry(cr - 0.0006, 0.00025, 6, 32).rotateX(Math.PI / 2), 0x7e8593, { metal: true }), 'screwCap'));
+    g.children.slice(-4).forEach((m, i) => { m.position.y = tubeEnd + 0.0015 + i * 0.0017; });
+    // tampa: anel com furo para o bocal + saia que rosqueia no colar
+    g.add(P(solid(T, mk, [[exitR * 1.15, capY - 0.003], [cr + 0.0008, capY - 0.003], [cr + 0.0008, tubeEnd + 0.007], [cr, tubeEnd + 0.007], [cr, capY], [exitR * 1.15, capY]], 0x434957, { roughness: 0.45 }), 'screwCap'));
+  } else {
+    // atrito: voltas de fita crepe na frente do motor (visível com raio-X)
+    g.add(P(cyl(T, mk, motorR + 0.0004, motorR + 0.0004, 0.008, 0xe3d9b8, 0, top - 0.006, 0, { roughness: 0.9 }, 24), 'frictionFit'));
+  }
+  return g;
+}
+
+/**
+ * Fixação editável: parafusos/rebites em volta do corpo, barras roscadas, espaçadores,
+ * fita de emenda, junta de epóxi, abraçadeiras ou velcro. y = centro axial; R/inner = raios do pai.
+ */
+export function buildFastener(T, c, { R, inner, y, len }, mk) {
+  const g = new T.Group();
+  const n = Math.max(1, c.count ?? 1);
+  const d = c.size ?? 0.003, L = c.length ?? 0.01;
+  const col = new T.Color(c.color || '#8D94A1').getHex();
+  const metal = ['steel', 'al6063', 'brass'].includes(c.material);
+  const a0 = (c.angle ?? 0) * Math.PI / 180;
+  const ang = (i) => a0 + (i * 2 * Math.PI) / n;
+  switch (c.kind) {
+    case 'screw': case 'rivet': {
+      for (let i = 0; i < n; i++) {
+        const a = ang(i);
+        g.add(P(rod(T, mk, radial(R + 0.0001, a, y), radial(Math.max(R - L, 0.001), a, y), d * 0.42, col, { metal }), c.kind));
+        const head = rod(T, mk, radial(R - 0.0001, a, y), radial(R + d * (c.kind === 'rivet' ? 0.35 : 0.45), a, y), d * 0.95, col, { metal });
+        g.add(P(head, c.kind));
+        if (c.kind === 'screw') { // fenda Phillips
+          const tip = radial(R + d * 0.46, a, y);
+          g.add(P(box(T, mk, 0.0002, d * 1.1, d * 0.18, 0x2b2f38, ...tip), c.kind));
+          g.children.at(-1).rotation.y = a;
+        }
+        // porca por dentro quando o parafuso atravessa a parede
+        if (c.kind === 'screw' && inner > 0 && L > R - inner + d) {
+          const rn = Math.max(R - L + d, inner - d * 0.9);
+          g.add(P(rod(T, mk, radial(rn + d * 0.8, a, y), radial(rn, a, y), d * 0.9, COL.steel, { metal: true }), 'nut'));
+        }
+      }
+      break;
+    }
+    case 'threadedRod': case 'standoff': {
+      const ro = c.radialOffset > 0 ? Math.min(c.radialOffset, inner - d) : inner * 0.62;
+      for (let i = 0; i < n; i++) {
+        const [x, , z] = radial(ro, ang(i), 0);
+        g.add(P(cyl(T, mk, d / 2, d / 2, L, c.kind === 'standoff' ? 0xb59a5a : col, x, y, z, { metal: true }, c.kind === 'standoff' ? 6 : 10), c.kind));
+        if (c.kind === 'threadedRod') for (const s of [-1, 1]) g.add(P(cyl(T, mk, d * 0.9, d * 0.9, d * 0.8, COL.steel, x, y + s * (L / 2 - d * 0.6), z, { metal: true }, 6), 'nut'));
+      }
+      break;
+    }
+    case 'tapeBand':
+      g.add(P(cyl(T, mk, R + 0.0002 * n, R + 0.0002 * n, d, col, 0, y, 0, { roughness: 0.55 }, 48), 'tapeBand'));
+      break;
+    case 'epoxyJoint': {
+      const tor = mk(new T.TorusGeometry(R, d / 2, 6, 48).rotateX(Math.PI / 2), col, { roughness: 0.3 });
+      tor.position.y = y; tor.scale.set(1, 1.4, 1);
+      g.add(P(tor, 'epoxyJoint'));
+      break;
+    }
+    case 'zipTie': {
+      const ro = c.radialOffset > 0 ? Math.min(c.radialOffset, inner) : inner * 0.8;
+      for (let i = 0; i < n; i++) {
+        const yy = y + (i - (n - 1) / 2) * Math.max(d * 2, 0.006);
+        const tor = mk(new T.TorusGeometry(ro, 0.0006, 4, 32).rotateX(Math.PI / 2), col, { roughness: 0.6 });
+        tor.position.y = yy; tor.scale.set(1, 2, 1);
+        g.add(P(tor, 'zipTie'), P(box(T, mk, 0.003, 0.003, 0.002, col, ro + 0.0012, yy, 0), 'zipTie'));
+      }
+      break;
+    }
+    case 'velcro': {
+      for (let i = 0; i < n; i++) {
+        const a = ang(i);
+        const m = box(T, mk, 0.0025, Math.max(L, 0.004), d, col, ...radial(inner - 0.0013, a, y), { roughness: 1 });
+        m.rotation.y = a;
+        g.add(P(m, 'velcro'));
+      }
+      break;
+    }
+    default: break;
+  }
+  return g;
+}
+
+/** Como uma massa fica presa (centro em 0): trenó, abraçadeiras, velcro, parafusos, cola ou espuma. */
+export function buildMount(T, kind, L, r, inner, mk) {
+  const g = new T.Group();
+  switch (kind) {
+    case 'sled': {
+      g.add(P(box(T, mk, r * 1.7, L * 1.16, 0.0016, 0xb98c55, 0, 0, -Math.min(r * 0.82, inner * 0.8), { roughness: 0.9 }), 'sledPlate'));
+      for (const s of [-1, 1]) {
+        const x = s * inner * 0.72;
+        g.add(P(cyl(T, mk, 0.0012, 0.0012, L * 1.5, COL.steel, x, 0, -inner * 0.25, { metal: true }, 10), 'threadedRod'));
+        for (const e of [-1, 1]) g.add(P(cyl(T, mk, 0.0022, 0.0022, 0.0018, COL.steel, x, e * L * 0.6, -inner * 0.25, { metal: true }, 6), 'nut'));
+      }
+      break;
+    }
+    case 'zipTie':
+      for (const f of [-0.25, 0.25]) {
+        const tor = mk(new T.TorusGeometry(r * 1.05, 0.0006, 4, 32).rotateX(Math.PI / 2), COL.black, { roughness: 0.6 });
+        tor.position.y = f * L; tor.scale.set(1, 2, 1);
+        g.add(P(tor, 'zipTie'), P(box(T, mk, 0.003, 0.003, 0.002, COL.black, r * 1.05 + 0.0012, f * L, 0), 'zipTie'));
+      }
+      break;
+    case 'velcro':
+      g.add(P(box(T, mk, r * 1.2, L * 0.8, 0.002, 0x434957, 0, 0, -r * 1.02, { roughness: 1 }), 'velcro'));
+      break;
+    case 'screws':
+      for (const f of [-0.35, 0.35]) {
+        g.add(P(rod(T, mk, [0, f * L, -inner - 0.0005], [0, f * L, -r * 0.2], 0.0013, COL.steel, { metal: true }), 'mountScrews'));
+        g.add(P(rod(T, mk, [0, f * L, -inner - 0.0015], [0, f * L, -inner - 0.0002], 0.0027, COL.steel, { metal: true }), 'mountScrews'));
+      }
+      break;
+    case 'glue':
+      for (const s of [-1, 1]) {
+        const blob = mk(new T.SphereGeometry(r * 0.3, 10, 8), 0xe8dcc0, { transparent: true, opacity: 0.85, roughness: 0.25 });
+        blob.position.set(0, s * L * 0.45, -r * 0.8); blob.scale.set(1.4, 0.6, 0.8);
+        g.add(P(blob, 'glue'));
+      }
+      break;
+    case 'foam':
+      g.add(P(cyl(T, mk, inner * 0.97, inner * 0.97, L * 1.1, 0xe8d7a8, 0, 0, 0, { transparent: true, opacity: 0.35, roughness: 1 }, 24), 'foam'));
+      break;
+    default: break;
+  }
+  return g;
+}
+
+/** Filetes de epóxi e aba TTW/fenda de uma aleta (no referencial do holder: raiz em x = R). */
+export function buildFinRoot(T, c, { R, top }, mk) {
+  const g = new T.Group();
+  const rc = c.rootChord, t = c.thickness;
+  if (c.filletRadius > 0) {
+    const fr = c.filletRadius;
+    for (const s of [-1, 1]) {
+      const m = mk(new T.CylinderGeometry(fr * 0.75, fr * 0.75, rc, 3), 0xd9b77a, { roughness: 0.35 });
+      m.position.set(R + fr * 0.25, top - rc / 2, s * (t / 2 + fr * 0.25));
+      m.rotation.y = s > 0 ? Math.PI / 6 : -Math.PI / 6;
+      g.add(P(m, 'fillet'));
+    }
+  }
+  if (c.attachment === 'ttw' || c.attachment === 'slots') {
+    const depth = c.attachment === 'ttw' ? (c.tabDepth || R * 0.45) : Math.max(c.tabDepth || 0, t * 1.5);
+    g.add(P(box(T, mk, depth, rc * 0.84, t, new T.Color(c.color).getHex(), R - depth / 2, top - rc / 2, 0), c.attachment === 'ttw' ? 'ttwTab' : 'slotRail'));
   }
   return g;
 }

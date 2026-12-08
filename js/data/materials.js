@@ -9,11 +9,11 @@
  */
 export const MATERIALS = [
   // ---- Filamentos de impressão 3D (peças impressas: densidade do plástico; use parede/preenchimento)
-  { id: 'pla', name: 'PLA (impressão 3D)', category: 'Filamento 3D', density: 1240, tensile: 50, maxTemp: 55, roughness: 60e-6, uses: ['nose', 'body', 'fins', 'ring', 'tube', 'transition', 'lug', 'rotor'], notes: 'Fácil de imprimir; amolece ~55 °C — evite perto do motor e sol forte no carro.' },
-  { id: 'petg', name: 'PETG (impressão 3D)', category: 'Filamento 3D', density: 1270, tensile: 50, maxTemp: 75, roughness: 60e-6, uses: ['nose', 'body', 'fins', 'ring', 'tube', 'transition', 'lug', 'rotor'], notes: 'Mais tenaz e resistente ao calor que o PLA. Boa escolha geral.' },
+  { id: 'pla', name: 'PLA (impressão 3D)', category: 'Filamento 3D', density: 1240, tensile: 50, maxTemp: 55, roughness: 60e-6, uses: ['nose', 'body', 'fins', 'ring', 'tube', 'transition', 'lug', 'rotor', 'fastener'], notes: 'Fácil de imprimir; amolece ~55 °C — evite perto do motor e sol forte no carro.' },
+  { id: 'petg', name: 'PETG (impressão 3D)', category: 'Filamento 3D', density: 1270, tensile: 50, maxTemp: 75, roughness: 60e-6, uses: ['nose', 'body', 'fins', 'ring', 'tube', 'transition', 'lug', 'rotor', 'fastener'], notes: 'Mais tenaz e resistente ao calor que o PLA. Boa escolha geral.' },
   { id: 'abs', name: 'ABS (impressão 3D)', category: 'Filamento 3D', density: 1040, tensile: 40, maxTemp: 95, roughness: 60e-6, uses: ['nose', 'body', 'fins', 'ring', 'tube', 'transition', 'lug', 'rotor'], notes: 'Resiste ao calor; empena na impressão sem câmara fechada.' },
   { id: 'asa', name: 'ASA (impressão 3D)', category: 'Filamento 3D', density: 1070, tensile: 45, maxTemp: 95, roughness: 60e-6, uses: ['nose', 'body', 'fins', 'ring', 'tube', 'transition', 'lug'], notes: 'Semelhante ao ABS, resistente a UV.' },
-  { id: 'nylon', name: 'Nylon PA (impressão 3D)', category: 'Filamento 3D', density: 1140, tensile: 60, maxTemp: 120, roughness: 60e-6, uses: ['nose', 'body', 'fins', 'ring', 'tube', 'transition'], notes: 'Muito tenaz; absorve umidade.' },
+  { id: 'nylon', name: 'Nylon PA (impressão 3D)', category: 'Filamento 3D', density: 1140, tensile: 60, maxTemp: 120, roughness: 60e-6, uses: ['nose', 'body', 'fins', 'ring', 'tube', 'transition', 'fastener'], notes: 'Muito tenaz; absorve umidade.' },
   { id: 'tpu', name: 'TPU flexível (impressão 3D)', category: 'Filamento 3D', density: 1210, tensile: 35, maxTemp: 80, roughness: 80e-6, uses: ['nose', 'ring'], notes: 'Flexível: bom para pontas de coifa que absorvem impacto.' },
 
   // ---- Plásticos comuns
@@ -43,13 +43,22 @@ export const MATERIALS = [
   // ---- Compósitos e metais
   { id: 'g10', name: 'Fibra de vidro (G10/FR4)', category: 'Compósito', density: 1850, tensile: 300, maxTemp: 140, roughness: 5e-6, uses: ['fins', 'body', 'tube', 'casing', 'ring'], notes: '' },
   { id: 'cf', name: 'Fibra de carbono', category: 'Compósito', density: 1600, tensile: 600, maxTemp: 120, roughness: 5e-6, uses: ['fins', 'body', 'tube', 'rotor'], notes: '' },
-  { id: 'al6063', name: 'Alumínio 6063 (tubo comercial)', category: 'Metal', density: 2700, tensile: 150, maxTemp: 200, roughness: 2e-6, uses: ['body', 'tube', 'casing', 'ring'], notes: 'Tubos de serralheria; falha dúctil (abaulamento), preferível a PVC para invólucros.' },
-  { id: 'steel', name: 'Aço carbono', category: 'Metal', density: 7850, tensile: 350, maxTemp: 400, roughness: 5e-6, uses: ['casing', 'ring'], notes: '' },
+  { id: 'al6063', name: 'Alumínio 6063 (tubo comercial)', category: 'Metal', density: 2700, tensile: 150, maxTemp: 200, roughness: 2e-6, uses: ['body', 'tube', 'casing', 'ring', 'fastener'], notes: 'Tubos de serralheria; falha dúctil (abaulamento), preferível a PVC para invólucros.' },
+  { id: 'steel', name: 'Aço carbono', category: 'Metal', density: 7850, tensile: 350, maxTemp: 400, roughness: 5e-6, uses: ['casing', 'ring', 'fastener'], notes: '' },
+
+  { id: 'brass', name: 'Latão', category: 'Metal', density: 8500, tensile: 300, maxTemp: 400, roughness: 2e-6, uses: ['fastener', 'ring'], notes: 'Pinos, bornes e insertos roscados; não enferruja.' },
+
+  // ---- Fitas e fixadores flexíveis (espessura considerada no cálculo de massa)
+  { id: 'tape-masking', name: 'Fita crepe', category: 'Fita', density: 900, tensile: 5, maxTemp: 90, roughness: 60e-6, uses: ['fastener'], notes: 'Ajuste do motor por atrito e emendas leves; perde aderência com umidade.' },
+  { id: 'tape-pvc', name: 'Fita isolante (PVC)', category: 'Fita', density: 1300, tensile: 15, maxTemp: 80, roughness: 10e-6, uses: ['fastener'], notes: 'Estica e veda; boa para emendas de garrafa e para prender o motor.' },
+  { id: 'tape-alu', name: 'Fita de alumínio', category: 'Fita', density: 1800, tensile: 40, maxTemp: 120, roughness: 5e-6, uses: ['fastener'], notes: 'Reflete calor; útil perto do bocal.' },
+  { id: 'tape-kapton', name: 'Fita Kapton (poliimida)', category: 'Fita', density: 1420, tensile: 70, maxTemp: 260, roughness: 5e-6, uses: ['fastener'], notes: 'Resiste ao calor do fio de queima e do motor.' },
+  { id: 'velcro', name: 'Velcro (gancho e laço)', category: 'Fita', density: 200, tensile: 5, maxTemp: 80, roughness: 200e-6, uses: ['fastener'], notes: 'Permite tirar a bateria/eletrônica; use com abraçadeira para não soltar no impacto.' },
 
   // ---- Cerâmicos / moldáveis (bocais e tampões)
   { id: 'bentonite', name: 'Argila bentonita prensada', category: 'Moldável', density: 1600, tensile: 2, maxTemp: 1000, roughness: 200e-6, uses: ['nozzle', 'bulkhead'], notes: 'Bocal/tampão clássico de motores de papel (areia sanitária de bentonita moída).' },
   { id: 'plaster', name: 'Gesso', category: 'Moldável', density: 1200, tensile: 1, maxTemp: 800, roughness: 200e-6, uses: ['nozzle', 'bulkhead'], notes: 'Racha com choque térmico; inferior à bentonita.' },
-  { id: 'epoxy', name: 'Epóxi', category: 'Moldável', density: 1150, tensile: 50, maxTemp: 80, roughness: 10e-6, uses: ['bulkhead', 'ring'], notes: '' },
+  { id: 'epoxy', name: 'Epóxi', category: 'Moldável', density: 1150, tensile: 50, maxTemp: 80, roughness: 10e-6, uses: ['bulkhead', 'ring', 'fastener'], notes: '' },
 ];
 
 /** Materiais de superfície para recuperação (areal: kg/m²). */

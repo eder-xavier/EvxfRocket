@@ -10,6 +10,7 @@ import { registerDropTarget } from './dragDrop.js';
 import { planPlacement, commitPlacement } from './placement.js';
 import { toast } from './toast.js';
 import { t } from '../i18n/i18n.js';
+import { openBOMDialog } from './bomDialog.js';
 
 /** Aba "Projeto": árvore + vistas 2D/3D + propriedades. */
 export function initDesignTab(getAnalysis) {
@@ -76,6 +77,7 @@ export function initDesignTab(getAnalysis) {
   $('#opt-xray').addEventListener('change', (e) => { opts.xray = e.target.checked; renderViews(); });
   $('#opt-deployed').addEventListener('change', (e) => { opts.deployed = e.target.checked; renderViews(); });
   $('#btn-fit').addEventListener('click', () => { v3?.fit(); renderViews(); });
+  $('#btn-bom').addEventListener('click', () => openBOMDialog(store.project, getAnalysis()));
 
   // ---- soltar peças nas vistas 2D e 3D (posição axial sob o ponteiro)
   const viewTarget = (el, axialAt) => {

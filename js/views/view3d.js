@@ -2,7 +2,9 @@ import { finOutline } from '../model/geometry.js';
 import { innerRadiusOf } from '../model/rocketModel.js';
 import { t } from '../i18n/i18n.js';
 import { h, clear } from '../ui/dom.js';
-import { buildMass, buildRotor, buildMotor, buildParachute, variantOf, wire, WIRED, BRAINS, COL } from './parts3d.js';
+import { buildMass, buildRotor, buildMotor, buildMotorAft, buildRetention, buildFastener, buildMount, buildFinRoot, buildParachute, variantOf, wire, WIRED, BRAINS, COL } from './parts3d.js';
+import { createPartInfo, MOTOR_ID } from '../ui/partInfoCard.js';
+import { textureFor } from './textures3d.js';
 
 /**
  * Vista 3D com Three.js (carregado sob demanda pelo importmap).
@@ -19,8 +21,9 @@ export class View3D {
     this.ready = false;
     this.pending = null;
     this.badge = Object.assign(document.createElement('div'), { className: 'view-badge', textContent: t('Vista 3D') });
-    this.hint = Object.assign(document.createElement('div'), { className: 'view-hint', textContent: t('Arraste para girar · roda para zoom · clique seleciona · duplo clique aproxima') });
+    this.hint = Object.assign(document.createElement('div'), { className: 'view-hint', textContent: t('Arraste para girar · roda para zoom · clique mostra a peça · duplo clique aproxima') });
     container.append(this.badge, this.hint);
+    this.info = createPartInfo(container, () => this.lastAn, () => !!this.lastXray);
     this.loadingEl = Object.assign(document.createElement('div'), { className: 'view-fallback', textContent: '' });
     container.append(this.loadingEl);
     this.start();
@@ -78,24 +81,51 @@ export class View3D {
 
     new ResizeObserver(() => this.resize()).observe(this.container);
     let down = null;
-    renderer.domElement.addEventListener('pointerdown', (e) => { down = [e.clientX, e.clientY]; });
+    renderer.domElement.addEventListener('pointerdown', (e) => { down = [e.clientX, e.clientY]; this.info.hide(); });
     renderer.domElement.addEventListener('pointerup', (e) => {
       if (!down || Math.hypot(e.clientX - down[0], e.clientY - down[1]) > 4) return;
-      const r = renderer.domElement.getBoundingClientRect();
-      const ndc = new THREE.Vector2(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1);
-      this.raycaster.setFromCamera(ndc, camera);
-      const hit = this.raycaster.intersectObjects(this.group.children, true).find((i) => i.object.userData.id && i.object.visible);
-      if (hit) this.onSelect(hit.object.userData.id);
+      down = null;
+      const hit = this.pick(e.clientX, e.clientY);
+      if (!hit) { this.info.unpin(); return; }
+      // com raio-X, o clique abre a ficha da peça/material (inclusive subpeças internas)
+      if (this.lastXray) this.info.pin(hit);
+      if (hit.id !== MOTOR_ID) this.onSelect(hit.id);
     });
+    // passar o mouse: dica com nome, subpeça e material
+    let hoverRaf = 0, lastMove = null;
+    renderer.domElement.addEventListener('pointermove', (e) => {
+      if (e.buttons || e.pointerType === 'touch') { this.info.hide(); return; }
+      lastMove = e;
+      if (hoverRaf) return;
+      hoverRaf = requestAnimationFrame(() => {
+        hoverRaf = 0;
+        const hit = this.pick(lastMove.clientX, lastMove.clientY);
+        renderer.domElement.style.cursor = hit ? 'pointer' : '';
+        this.info.hover(hit, lastMove.clientX, lastMove.clientY);
+      });
+    });
+    renderer.domElement.addEventListener('pointerleave', () => { this.info.hide(); renderer.domElement.style.cursor = ''; });
     // duplo clique: aproxima a câmera da peça (ver dobradiças, fio de queima, placas…)
     renderer.domElement.addEventListener('dblclick', (e) => {
-      const r = renderer.domElement.getBoundingClientRect();
-      const ndc = new THREE.Vector2(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1);
-      this.raycaster.setFromCamera(ndc, camera);
-      const hit = this.raycaster.intersectObjects(this.group.children, true).find((i) => i.object.userData.id && i.object.visible);
-      if (hit) this.focusOn(hit.object.userData.id);
+      const hit = this.pick(e.clientX, e.clientY);
+      if (hit) this.focusOn(hit.id);
     });
     if (this.pending) { this.render(this.pending); this.fit(); }
+  }
+
+  /**
+   * Peça sob o cursor: { id, part }. Com raio-X, as cascas externas transparentes
+   * são ignoradas quando há algo dentro delas (eletrônica, motor, rotor…).
+   */
+  pick(clientX, clientY) {
+    if (!this.ready) return null;
+    const THREE = this.THREE;
+    const r = this.renderer.domElement.getBoundingClientRect();
+    const ndc = new THREE.Vector2(((clientX - r.left) / r.width) * 2 - 1, -((clientY - r.top) / r.height) * 2 + 1);
+    this.raycaster.setFromCamera(ndc, this.camera);
+    const hits = this.raycaster.intersectObjects(this.group.children, true).filter((i) => i.object.userData.id && i.object.visible);
+    const hit = (this.lastXray && hits.find((i) => !i.object.userData.shell)) || hits[0];
+    return hit ? { id: hit.object.userData.id, part: hit.object.userData.part ?? null } : null;
   }
 
   /** Posição axial (m, da ponta) sob um ponto da tela: peça atingida ou plano vertical do eixo. */
@@ -215,8 +245,9 @@ export class View3D {
     if (!this.ready) { this.pending = state; return; }
     const { analysis: an, selectedId, xray = true, deployed = false } = state;
     const THREE = this.THREE;
+    this.lastAn = an; this.lastXray = xray;
     // limpa geometria anterior (evita vazamento de memória na GPU)
-    this.group.traverse((o) => { o.geometry?.dispose(); if (o.material) [].concat(o.material).forEach((m) => m.dispose()); });
+    this.group.traverse((o) => { o.geometry?.dispose(); if (o.material) [].concat(o.material).forEach((m) => { m.map?.dispose(); m.dispose(); }); });
     this.group.clear();
     if (!an || !an.layout.external.length) { this.requestRender(); return; }
     const L = an.layout.totalLength;
@@ -226,13 +257,18 @@ export class View3D {
     const y = (x) => L - x; // x (da ponta) → altura
     const mat = (color, id, opts = {}) => {
       const selected = id && id === selectedId;
+      const tex = opts.tex, surf = tex?.surface ?? {};
+      const metal = opts.metal || surf.metal;
       return new THREE.MeshStandardMaterial({
-        color, roughness: opts.roughness ?? (opts.metal ? 0.32 : 0.55), metalness: opts.metal ? 0.75 : 0.08, side: THREE.DoubleSide,
+        color, roughness: opts.roughness ?? surf.roughness ?? (metal ? 0.32 : 0.55), metalness: metal ? 0.75 : 0.08, side: THREE.DoubleSide,
         flatShading: !!opts.flat,
+        map: tex?.map ?? null, bumpMap: tex?.map ?? null, bumpScale: tex ? 1.2 : 1,
         transparent: !!opts.transparent, opacity: opts.opacity ?? 1, depthWrite: !opts.transparent,
         emissive: selected ? 0x8796bf : 0x000000, emissiveIntensity: selected ? 0.45 : 0,
       });
     };
+    /** Textura real do material (linhas de impressão, kraft, madeira, polionda…). */
+    const tx = (matId, size, uvMeters = false) => textureFor(THREE, matId, { size, uvMeters });
     const tag = (mesh, id) => { mesh.userData.id = id; return mesh; };
     const mkFor = (id) => (geo, color, opts) => tag(new THREE.Mesh(geo, mat(color, id, opts)), id);
     const shell = { transparent: xray, opacity: xray ? 0.28 : 1 };
@@ -247,7 +283,10 @@ export class View3D {
         pts.push(new THREE.Vector2(Math.max(e.rFn(xl), 1e-5), y(e.x + xl)));
       }
       const geo = new THREE.LatheGeometry(pts, 48);
-      this.group.add(tag(new THREE.Mesh(geo, mat(c.color, c.id, shell)), c.id));
+      const rMid = e.rFn(e.length / 2);
+      const m = tag(new THREE.Mesh(geo, mat(c.color, c.id, { ...shell, tex: tx(c.material, [2 * Math.PI * Math.max(rMid, 0.005), e.length]) })), c.id);
+      m.userData.shell = true;
+      this.group.add(m);
     }
 
     const masses = [];
@@ -263,11 +302,13 @@ export class View3D {
           const geo = new THREE.ExtrudeGeometry(shape, { depth: c.thickness, bevelEnabled: false });
           geo.translate(0, 0, -c.thickness / 2);
           for (let i = 0; i < c.count; i++) {
-            const m = tag(new THREE.Mesh(geo, mat(c.color, c.id)), c.id);
+            const m = tag(new THREE.Mesh(geo, mat(c.color, c.id, { tex: tx(c.material, null, true) })), c.id);
             const a = ((c.rotation ?? 0) + (i * 360) / c.count) * Math.PI / 180;
             const holder = new THREE.Group();
             m.position.set(R, y(p.x), 0);
             holder.add(m);
+            // filetes de epóxi e aba (TTW / fenda do fin can)
+            if (c.filletRadius > 0 || c.attachment === 'ttw' || c.attachment === 'slots') holder.add(buildFinRoot(THREE, c, { R, top: y(p.x) }, mkFor(c.id)));
             holder.rotation.y = a;
             this.group.add(holder);
           }
@@ -289,8 +330,15 @@ export class View3D {
           if (xray) {
             const hub = tag(new THREE.Mesh(new THREE.CylinderGeometry(inner, inner, c.hubLength, 24, 1, true), mat(c.color, c.id, { transparent: true, opacity: 0.25 })), c.id);
             hub.position.y = y(p.x + p.length / 2);
+            hub.userData.shell = true;
             this.group.add(hub);
           }
+          break;
+        }
+        case 'fastener': {
+          // parafusos, rebites, fitas e juntas aparecem por fora; o resto só com raio-X
+          if (!xray && !['screw', 'rivet', 'tapeBand', 'epoxyJoint'].includes(c.kind)) break;
+          this.group.add(buildFastener(THREE, c, { R, inner, y: y(p.x + p.length / 2), len: p.length }, mkFor(c.id)));
           break;
         }
         case 'parachute': {
@@ -303,8 +351,9 @@ export class View3D {
         default:
           if (!xray) break;
           if (c.type === 'innerTube') {
-            const m = tag(new THREE.Mesh(new THREE.CylinderGeometry(c.diameter / 2, c.diameter / 2, c.length, 32, 1, true), mat(c.color, c.id, { transparent: true, opacity: c.isMotorMount ? 0.22 : 0.45 })), c.id);
+            const m = tag(new THREE.Mesh(new THREE.CylinderGeometry(c.diameter / 2, c.diameter / 2, c.length, 32, 1, true), mat(c.color, c.id, { transparent: true, opacity: c.isMotorMount ? 0.3 : 0.45, tex: tx(c.material, [Math.PI * c.diameter, c.length]) })), c.id);
             m.position.y = y(p.x + p.length / 2);
+            m.userData.shell = true; // translúcido: o clique prefere o que está dentro (motor)
             this.group.add(m);
           } else if (c.type === 'ring') {
             const ro = c.outerDiameter > 0 ? c.outerDiameter / 2 : inner;
@@ -312,7 +361,7 @@ export class View3D {
             if (c.innerDiameter > 0) shape.holes.push(new THREE.Path().absarc(0, 0, c.innerDiameter / 2, 0, Math.PI * 2, true));
             const geo = new THREE.ExtrudeGeometry(shape, { depth: c.thickness, bevelEnabled: false, curveSegments: 32 });
             geo.rotateX(Math.PI / 2);
-            const m = tag(new THREE.Mesh(geo, mat(c.color, c.id)), c.id);
+            const m = tag(new THREE.Mesh(geo, mat(c.color, c.id, { tex: tx(c.material, null, true) })), c.id);
             m.position.y = y(p.x);
             this.group.add(m);
           } else if (c.type === 'mass') {
@@ -320,6 +369,11 @@ export class View3D {
             const det = buildMass(THREE, c, p.length, r, mkFor(c.id), { fired: deployed });
             if (det) { det.position.y = y(p.x + p.length / 2); this.group.add(det); masses.push({ p, v: variantOf(c), inner }); }
             else this.addMass(c, p, r, y, mat, tag);
+            if (c.mount && c.mount !== 'none') {
+              const mount = buildMount(THREE, c.mount, p.length, r, inner, mkFor(c.id));
+              mount.position.y = y(p.x + p.length / 2);
+              this.group.add(mount);
+            }
           } else if (c.type === 'streamer') {
             const r = inner * 0.8;
             const geo = new THREE.CylinderGeometry(r, r, p.length, 20);
@@ -329,9 +383,21 @@ export class View3D {
           }
       }
     }
-    // ---- motor (em corte)
-    if (xray && an.motorItem) {
-      this.group.add(buildMotor(THREE, an.motor, an.motorItem, y(an.motorItem.x), (geo, color, opts) => new THREE.Mesh(geo, mat(color, null, opts))));
+    // ---- motor: em corte com raio-X; por fora, a carcaça, o bocal e os fios do ignitor que saem da cauda
+    if (an.motorItem) {
+      const mi = an.motorItem, top = y(mi.x), base = top - mi.length;
+      this.group.add((xray ? buildMotor : buildMotorAft)(THREE, an.motor, mi, top, mkFor(MOTOR_ID)));
+      const mount = an.layout.parts.find((q) => q.comp.type === 'innerTube' && q.comp.isMotorMount);
+      if (mount) {
+        const kind = mount.comp.motorRetention ?? 'friction';
+        const tubeEnd = y(mount.x + mount.length);
+        // sem raio-X só o que fica exposto na cauda
+        if (xray || tubeEnd <= y(L) + 0.003) {
+          const cfg = an.motor?.config;
+          const exitR = an.motor?.kind === 'sugar' && cfg ? cfg.nozzle.exitDiameter / 2 : mi.diameter * 0.2;
+          if (kind !== 'friction' || xray) this.group.add(buildRetention(THREE, kind, { tubeR: mount.comp.diameter / 2, tubeEnd, base, top, motorR: mi.diameter / 2, exitR }, mkFor(mount.comp.id)));
+        }
+      }
     }
     // ---- fiação: atuadores, sensores e baterias até o computador de voo
     if (xray) {
@@ -362,6 +428,8 @@ export class View3D {
     this.spinning = deployed && !!this.rotorGroup;
     if (!deployed) this.rotorGroup = null;
     if (this.spinning) this.animateSpin();
+    // ficha aberta: atualiza com os novos valores (ou fecha se a peça sumiu)
+    this.info.refresh((h) => xray && (h.id === MOTOR_ID ? !!an.motorItem : an.layout.parts.some((q) => q.comp.id === h.id)));
     if (firstRender) this.fit(); else this.requestRender();
   }
 
