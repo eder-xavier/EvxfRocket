@@ -1,0 +1,118 @@
+/* ---------- Estrutura geral ---------- */
+body {
+  display: grid;
+  grid-template-rows: var(--header-h) var(--tabs-h) 1fr var(--status-h);
+  height: 100vh;
+  height: 100dvh;
+}
+.skip-link { position: absolute; left: -999px; top: 8px; z-index: 100; background: var(--gray-0); padding: 8px 12px; border-radius: var(--radius); }
+.skip-link:focus { left: 8px; }
+
+/* ---------- Cabeçalho ---------- */
+.app-header {
+  display: flex; align-items: center; gap: 16px;
+  padding: 0 16px;
+  background: var(--starfield) left center / 640px auto repeat-x, radial-gradient(ellipse 40% 140% at 85% 50%, rgba(30, 62, 140, 0.45), transparent 70%), linear-gradient(90deg, var(--space-950), var(--space-850));
+  color: var(--gray-100);
+  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.05);
+  z-index: 5;
+}
+.brand { display: flex; align-items: center; gap: 10px; white-space: nowrap; }
+.brand-name { font-size: var(--fs-lg); letter-spacing: 0.01em; color: var(--gray-300); }
+.brand-name strong { color: var(--gray-0); }
+.project-title { flex: 1; display: flex; align-items: center; gap: 10px; min-width: 0; }
+.project-name {
+  background: transparent; border: 1px solid transparent; color: var(--gray-0);
+  font-size: var(--fs-lg); font-weight: 600; padding: 6px 10px; border-radius: var(--radius-sm);
+  min-width: 120px; max-width: 460px; width: 100%; text-overflow: ellipsis;
+}
+.project-name:hover { border-color: rgba(255, 255, 255, 0.18); }
+.project-name:focus { background: rgba(255, 255, 255, 0.08); border-color: var(--space-400); outline: none; }
+.save-state { font-size: var(--fs-xs); color: var(--gray-400); white-space: nowrap; }
+.save-state.dirty { color: var(--space-100); font-style: italic; }
+.header-actions { display: flex; align-items: center; gap: 6px; }
+.divider-v { width: 1px; height: 22px; background: rgba(255, 255, 255, 0.15); margin: 0 4px; }
+
+/* ---------- Abas ---------- */
+.tabs {
+  display: flex; align-items: stretch; gap: 2px; padding: 0 12px;
+  background: var(--gray-0); border-bottom: 1px solid var(--gray-200);
+  overflow-x: auto; z-index: 4;
+}
+.tab {
+  border: none; background: none; cursor: pointer; padding: 0 16px;
+  font-weight: 600; color: var(--gray-600); display: flex; align-items: center; gap: 8px;
+  border-bottom: 3px solid transparent; transition: color var(--t-fast), border-color var(--t-fast);
+  white-space: nowrap;
+}
+.tab:hover { color: var(--space-700); }
+.tab[aria-selected="true"] { color: var(--space-700); border-bottom-color: var(--space-400); }
+.tab-num {
+  font-size: var(--fs-xs); width: 18px; height: 18px; border-radius: 50%;
+  display: inline-grid; place-items: center; background: var(--gray-200); color: var(--gray-700);
+}
+.tab[aria-selected="true"] .tab-num { background: var(--space-400); color: var(--gray-0); }
+
+/* ---------- Conteúdo ---------- */
+main { min-height: 0; overflow: hidden; outline: none; }
+.tab-panel { height: 100%; min-height: 0; }
+.tab-panel[hidden] { display: none !important; }
+
+.design-grid {
+  display: grid;
+  grid-template-columns: var(--sidebar-w) minmax(0, 1fr) var(--props-w);
+  gap: 10px; padding: 10px;
+}
+.two-col {
+  display: grid; grid-template-columns: minmax(300px, 380px) minmax(0, 1fr);
+  gap: 10px; padding: 10px; overflow: hidden;
+}
+.two-col > * { min-height: 0; overflow: auto; }
+#tab-projects { overflow: auto; padding: 16px; }
+
+.panel {
+  background: var(--gray-0); border: 1px solid var(--gray-200); border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-sm); min-height: 0; display: flex; flex-direction: column; overflow: hidden;
+}
+.panel-header {
+  display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  padding: 12px 14px 10px; border-bottom: 1px solid var(--gray-200);
+}
+.panel-header h3 { font-size: var(--fs-md); text-transform: uppercase; letter-spacing: 0.06em; color: var(--gray-700); }
+.panel-body { padding: 12px 14px; overflow: auto; flex: 1; min-height: 0; }
+
+/* ---------- Barra de status ---------- */
+.status-bar {
+  display: flex; align-items: center; gap: 4px; padding: 0 12px;
+  background: var(--space-900); color: var(--gray-200); font-size: var(--fs-sm);
+  overflow-x: auto; white-space: nowrap;
+}
+
+/* ---------- Responsividade ---------- */
+@media (max-width: 1280px) {
+  :root { --sidebar-w: 240px; --props-w: 300px; }
+}
+@media (max-width: 1080px) {
+  body { overflow: auto; height: auto; min-height: 100dvh; grid-template-rows: auto var(--tabs-h) auto var(--status-h); }
+  main { overflow: visible; }
+  .design-grid { grid-template-columns: 240px minmax(0, 1fr); grid-template-rows: minmax(420px, 62vh) auto; }
+  .design-grid .props { grid-column: 1 / -1; max-height: none; }
+  .two-col { grid-template-columns: 1fr; overflow: visible; }
+  .two-col > * { overflow: visible; }
+  .status-bar { position: sticky; bottom: 0; }
+  .app-header { flex-wrap: wrap; padding: 8px 12px; height: auto; }
+}
+@media (max-width: 720px) {
+  .design-grid { grid-template-columns: 1fr; grid-template-rows: auto minmax(360px, 60vh) auto; }
+  .design-grid .sidebar { max-height: 300px; }
+  .brand-name { display: none; }
+  .header-actions .btn:not(.icon-btn) { padding: 6px 8px; }
+  .project-title { order: 3; flex-basis: 100%; }
+  .tab { padding: 0 10px; }
+}
+
+/* Árvore: o painel inteiro rola (evita lista espremida pela seção "Adicionar") */
+.sidebar { overflow-y: auto; }
+.sidebar > .panel-body { flex: none; overflow: visible; }
+.props { overflow-y: auto; }
+.props > .panel-body { flex: none; overflow: visible; }

@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="description" content="Evxf Rocket IDE — modelagem, visualização 2D/3D e simulação de voo de mini foguetes." />
+  <meta name="theme-color" content="#050B22" />
+  <title>Evxf Rocket IDE</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23050B22'/%3E%3Cpath d='M32 8c8 8 11 18 11 30H21c0-12 3-22 11-30z' fill='%23F3F5F8'/%3E%3Cpath d='M21 38l-7 10h9zM43 38l7 10h-9z' fill='%23A3A9B5'/%3E%3Cpath d='M27 40h10l-5 14z' fill='%237E8593'/%3E%3C/svg%3E" />
+  <link rel="stylesheet" href="css/variables.css" />
+  <link rel="stylesheet" href="css/base.css" />
+  <link rel="stylesheet" href="css/layout.css" />
+  <link rel="stylesheet" href="css/components.css" />
+  <link rel="stylesheet" href="css/views.css" />
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "./vendor/three/three.module.js",
+        "three/addons/": "./vendor/three/addons/"
+      }
+    }
+  </script>
+</head>
+<body>
+  <a class="skip-link" href="#main">Pular para o conteúdo</a>
+
+  <header class="app-header">
+    <div class="brand" title="Evxf Rocket IDE">
+      <svg viewBox="0 0 64 64" width="30" height="30" aria-hidden="true">
+        <path d="M32 6c8 8 11 18 11 30H21c0-12 3-22 11-30z" fill="#F3F5F8" />
+        <circle cx="32" cy="24" r="4" fill="#A3A9B5" />
+        <path d="M21 36l-7 11h9zM43 36l7 11h-9z" fill="#A3A9B5" />
+        <path d="M27 38h10l-5 15z" fill="#7E8593" />
+      </svg>
+      <span class="brand-name">Evxf <strong>Rocket IDE</strong></span>
+    </div>
+
+    <div class="project-title">
+      <label for="project-name" class="sr-only">Nome do projeto</label>
+      <input id="project-name" class="project-name" type="text" maxlength="80" autocomplete="off" spellcheck="false" />
+      <span id="save-state" class="save-state" role="status" aria-live="polite"></span>
+    </div>
+
+    <div class="header-actions" role="toolbar" aria-label="Ações do projeto">
+      <button class="btn btn-ghost-dark icon-btn" id="btn-undo" title="Desfazer (Ctrl+Z)" aria-label="Desfazer">↶</button>
+      <button class="btn btn-ghost-dark icon-btn" id="btn-redo" title="Refazer (Ctrl+Y)" aria-label="Refazer">↷</button>
+      <span class="divider-v" aria-hidden="true"></span>
+      <button class="btn btn-ghost-dark" id="btn-save" title="Salvar no navegador (Ctrl+S)">Salvar</button>
+      <button class="btn btn-ghost-dark" id="btn-export" title="Baixar o projeto como arquivo">Exportar</button>
+      <button class="btn btn-ghost-dark" id="btn-import" title="Carregar projeto de arquivo ou texto">Importar</button>
+      <span class="divider-v" aria-hidden="true"></span>
+      <label for="lang-select" class="sr-only">Idioma</label>
+      <select id="lang-select" class="lang-select" title="Idioma / Language / Langue" data-no-i18n></select>
+      <button class="btn btn-accent icon-btn" id="btn-help" title="Ajuda e atalhos (F1)" aria-label="Ajuda">?</button>
+    </div>
+  </header>
+
+  <nav class="tabs" role="tablist" aria-label="Seções">
+    <button class="tab" role="tab" id="tabbtn-design" aria-controls="tab-design" data-tab="design" aria-selected="true"><span class="tab-num">1</span>Projeto</button>
+    <button class="tab" role="tab" id="tabbtn-propulsion" aria-controls="tab-propulsion" data-tab="propulsion" aria-selected="false"><span class="tab-num">2</span>Propulsão</button>
+    <button class="tab" role="tab" id="tabbtn-simulation" aria-controls="tab-simulation" data-tab="simulation" aria-selected="false"><span class="tab-num">3</span>Simulação</button>
+    <button class="tab" role="tab" id="tabbtn-projects" aria-controls="tab-projects" data-tab="projects" aria-selected="false"><span class="tab-num">4</span>Projetos</button>
+  </nav>
+
+  <main id="main" tabindex="-1">
+    <section id="tab-design" class="tab-panel design-grid" role="tabpanel" aria-labelledby="tabbtn-design">
+      <aside class="panel sidebar" id="tree-panel" aria-label="Componentes"></aside>
+      <div class="panel viewer" id="viewer-panel">
+        <div class="view-toolbar" role="toolbar" aria-label="Opções de visualização">
+          <div class="segmented" role="radiogroup" aria-label="Modo de visualização">
+            <button role="radio" data-view="2d" aria-checked="false">2D</button>
+            <button role="radio" data-view="3d" aria-checked="false">3D</button>
+            <button role="radio" data-view="split" aria-checked="true">Dividido</button>
+          </div>
+          <label class="toggle" title="Mostra componentes internos e transparência no 3D"><input type="checkbox" id="opt-xray" checked /><span>Interior / raio‑X</span></label>
+          <label class="toggle" title="Mostra o rotor / recuperação aberto"><input type="checkbox" id="opt-deployed" /><span>Recuperação aberta</span></label>
+          <button class="btn btn-sm btn-ghost" id="btn-fit" title="Reenquadrar a vista">Enquadrar</button>
+        </div>
+        <div class="view-area view-split" id="view-area">
+          <div class="view2d" id="view2d" aria-label="Vista 2D do foguete"></div>
+          <div class="view3d" id="view3d" aria-label="Vista 3D do foguete"></div>
+        </div>
+        <div class="warnings-strip" id="warnings-strip" aria-live="polite"></div>
+      </div>
+      <aside class="panel props" id="props-panel" aria-label="Propriedades"></aside>
+    </section>
+
+    <section id="tab-propulsion" class="tab-panel two-col" role="tabpanel" aria-labelledby="tabbtn-propulsion" hidden></section>
+    <section id="tab-simulation" class="tab-panel two-col" role="tabpanel" aria-labelledby="tabbtn-simulation" hidden></section>
+    <section id="tab-projects" class="tab-panel" role="tabpanel" aria-labelledby="tabbtn-projects" hidden></section>
+  </main>
+
+  <footer class="status-bar" id="status-bar" aria-label="Resumo do foguete"></footer>
+
+  <div id="toast-root" class="toast-root" aria-live="polite"></div>
+  <div id="modal-root"></div>
+  <noscript><p style="padding:24px">O Evxf Rocket IDE precisa de JavaScript habilitado.</p></noscript>
+  <script type="module" src="js/main.js"></script>
+</body>
+</html>
